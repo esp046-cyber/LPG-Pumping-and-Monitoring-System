@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2026 LPG Pumping and Monitoring System Working Guide</title>
+<meta name="description" content="Offline SCADA engineer working guide for the 2026 LPG Pumping and Monitoring System at Turkmenbasi Refinery: phase and FAT/SAT checklists, I/O tag matrix, 4–20 mA and Modbus utilities.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#e4e8ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14191e" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://esp046-cyber.github.io/LPG-Pumping-and-Monitoring-System/">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16x16.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LPG SCADA Guide">
+<meta property="og:title" content="2026 LPG Pumping and Monitoring System Working Guide">
+<meta property="og:description" content="SCADA engineer working guide for Turkmenbasi Refinery: checklists, FAT/SAT, I/O tags, 4–20 mA and Modbus tools. Works offline.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://esp046-cyber.github.io/LPG-Pumping-and-Monitoring-System/">
+<meta property="og:image" content="https://esp046-cyber.github.io/LPG-Pumping-and-Monitoring-System/images/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="2026 LPG Pumping and Monitoring System Working Guide">
+<meta name="twitter:description" content="SCADA engineer working guide for Turkmenbasi Refinery: checklists, FAT/SAT, I/O tags, 4–20 mA and Modbus tools. Works offline.">
+<meta name="twitter:image" content="https://esp046-cyber.github.io/LPG-Pumping-and-Monitoring-System/images/og-image.png">
+<script>
+/* apply saved theme before first paint to avoid a flash */
+try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.theme === 'light' || s.theme === 'dark' || s.theme === 'field') document.documentElement.setAttribute('data-theme', s.theme); } catch (e) {}
+</script>
+<link rel="stylesheet" href="./css/styles.css">
+<noscript><style>.js-only{display:none!important}</style></noscript>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+<symbol id="i-scope" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></symbol>
+<symbol id="i-net" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></symbol>
+<symbol id="i-io" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/></symbol>
+<symbol id="i-logic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 8l7 4-7 4z"/></symbol>
+<symbol id="i-hmi" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+<symbol id="i-alarm" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+<symbol id="i-hist" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></symbol>
+<symbol id="i-test" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol>
+<symbol id="i-tools" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2M16 12v4"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 21h16"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+<symbol id="i-trip" viewBox="0 0 24 24"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M12 8v5M12 16v.01"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M4 4h16v12l-4 4H4z"/><path d="M16 20v-4h4M8 9h8M8 13h4"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></symbol>
+<symbol id="i-install" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 11v10h14V11"/></symbol>
+<symbol id="i-field" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></symbol>
+<symbol id="i-command" viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/></symbol>
+<symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v6M8 11h6"/></symbol>
+<symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M8 11h6"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6"/><path d="M20 9a8 8 0 0 0-14-3L4 10M4 15a8 8 0 0 0 14 3l2-4"/></symbol>
+<symbol id="i-awake" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+</defs>
+</svg>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="app-header">
+  <button type="button" class="icon-btn" id="menuBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sidebar"><svg class="icon"><use href="#i-menu"/></svg></button>
+  <a class="brand" href="#/home" aria-label="LPG SCADA Guide — home">
+    <img src="./icons/icon-96.png" width="36" height="36" alt="">
+    <span class="brand-text"><strong>LPG SCADA Guide</strong><small>Turkmenbasi Refinery · 2026</small></span>
+  </a>
+  <div class="header-actions">
+    <span class="net-pill" id="netStatus" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="net-text" id="netText">Online</span></span>
+    <span class="wake-pill" id="wakePill" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-awake"/></svg><span class="wake-text">Awake</span></span>
+    <button type="button" class="cmd-btn js-only" id="searchBtn" aria-label="Open command palette" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg><span class="cmd-label">Search</span><kbd id="cmdKbd">Ctrl K</kbd></button>
+    <button type="button" class="icon-btn js-only" id="themeBtn" aria-label="Theme: System. Activate to change."><svg class="icon" id="themeIcon"><use href="#i-auto"/></svg></button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Guide navigation">
+    <nav aria-label="Guide sections">
+      <p class="nav-title">Start</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="#/home" data-nav="home"><svg class="icon"><use href="#i-home"/></svg><span class="nav-label">Overview</span></a></li>
+      </ul>
+      <p class="nav-title">Project guide</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="#/scope" data-nav="scope"><svg class="icon"><use href="#i-scope"/></svg><span class="nav-num">01</span><span class="nav-label">Scope &amp; system basis</span></a></li>
+        <li><a class="nav-link" href="#/architecture" data-nav="architecture"><svg class="icon"><use href="#i-net"/></svg><span class="nav-num">02</span><span class="nav-label">Architecture &amp; OT network</span></a></li>
+        <li><a class="nav-link" href="#/io" data-nav="io"><svg class="icon"><use href="#i-io"/></svg><span class="nav-num">03</span><span class="nav-label">I/O mapping &amp; tag DB</span></a></li>
+        <li><a class="nav-link" href="#/logic" data-nav="logic"><svg class="icon"><use href="#i-logic"/></svg><span class="nav-num">04</span><span class="nav-label">Pump logic &amp; interlocks</span></a></li>
+        <li><a class="nav-link" href="#/hmi" data-nav="hmi"><svg class="icon"><use href="#i-hmi"/></svg><span class="nav-num">05</span><span class="nav-label">HMI engineering</span></a></li>
+        <li><a class="nav-link" href="#/alarms" data-nav="alarms"><svg class="icon"><use href="#i-alarm"/></svg><span class="nav-num">06</span><span class="nav-label">Alarm management</span></a></li>
+        <li><a class="nav-link" href="#/historian" data-nav="historian"><svg class="icon"><use href="#i-hist"/></svg><span class="nav-num">07</span><span class="nav-label">Historian &amp; reports</span></a></li>
+        <li><a class="nav-link" href="#/testing" data-nav="testing"><svg class="icon"><use href="#i-test"/></svg><span class="nav-num">08</span><span class="nav-label">FAT / IFAT / SAT</span></a></li>
+      </ul>
+      <p class="nav-title">Field tools</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="#/checklists" data-nav="checklists"><svg class="icon"><use href="#i-check"/></svg><span class="nav-label">Checklists</span></a></li>
+        <li><a class="nav-link" href="#/tags" data-nav="tags"><svg class="icon"><use href="#i-table"/></svg><span class="nav-label">I/O tag &amp; alarm matrix</span></a></li>
+        <li><a class="nav-link" href="#/tools" data-nav="tools"><svg class="icon"><use href="#i-tools"/></svg><span class="nav-label">4–20 mA &amp; Modbus</span></a></li>
+      </ul>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="seg js-only" role="radiogroup" aria-label="Theme">
+        <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+        <label><input type="radio" name="theme" value="field"><span>Field</span></label>
+        <label><input type="radio" name="theme" value="system" checked><span>System</span></label>
+      </div>
+      <button type="button" class="btn js-only" id="installBtn"><svg class="icon icon-sm"><use href="#i-install"/></svg><span class="btn-label">Install app</span></button>
+      <button type="button" class="btn collapse-btn js-only" id="collapseBtn" aria-pressed="false"><svg class="icon icon-sm"><use href="#i-chev"/></svg><span class="btn-label">Collapse menu</span></button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="content">
+  <main id="main" tabindex="-1">
+    <div class="banner" id="onboardBanner" hidden role="region" aria-label="Welcome">
+      <svg class="icon" style="color:var(--accent)"><use href="#i-info"/></svg>
+      <div><p><strong>Welcome, SCADA engineer.</strong> Work through the eight guide sections, tick tasks in <a href="#/checklists">Checklists</a>, and use <a href="#/tools">Tools</a> in the field. Everything is stored on this device and works offline. Press <kbd>Ctrl</kbd> <kbd>K</kbd> (or <kbd>⌘</kbd> <kbd>K</kbd>) for the command palette, and try <strong>Field</strong> theme outdoors.</p>
+      <button type="button" class="btn" data-dismiss="onboard">Got it</button></div>
+    </div>
+    <div class="banner" id="installBanner" hidden role="region" aria-label="Install app">
+      <svg class="icon" style="color:var(--lpg)"><use href="#i-install"/></svg>
+      <div><p><strong>Install LPG SCADA Guide</strong> for one-tap launch and full offline use on site.</p>
+      <div class="btn-row"><button type="button" class="btn btn-primary" id="installNow">Install</button><button type="button" class="btn" data-dismiss="install">Not now</button></div></div>
+    </div>
+    <div id="live" class="visually-hidden" role="status" aria-live="polite"></div>
+    <noscript><div class="callout caution"><svg class="icon"><use href="#i-warn"/></svg><div><p><strong>JavaScript is required</strong> for checklists, search and tools. The guide text below remains readable.</p></div></div></noscript>
+
+<!-- ============ HOME ============ -->
+<section class="view" id="view-home" data-title="Overview" aria-labelledby="h-home">
+  <div class="bento-wrap"><div class="bento">
+    <div class="hero b-hero">
+      <span class="badge badge-lpg">Turkmenbasi Refinery</span>
+      <h1 id="h-home" style="margin-top:var(--sp-3)">2026 LPG Pumping and Monitoring System Working Guide</h1>
+      <p>A field-ready procedure set for the SCADA engineers who design, build, test and hand over the LPG pumping skid and storage monitoring system — from scope freeze to as-built handover.</p>
+      <div class="btn-row"><a class="btn btn-primary" href="#/checklists"><svg class="icon icon-sm"><use href="#i-check"/></svg>Open checklists</a><a class="btn" href="#/tools"><svg class="icon icon-sm"><use href="#i-tools"/></svg>Field tools</a></div>
+    </div>
+    <article class="card b-ring" aria-labelledby="h-ring">
+      <h2 class="card-title" id="h-ring" style="font-size:1rem">Phase completion</h2>
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 140 140" role="img" aria-labelledby="ringLabel"><title id="ringLabel">Overall completion 0 percent</title><circle class="ring-bg" cx="70" cy="70" r="56"/><circle class="ring-fg" id="ringArc" cx="70" cy="70" r="56"/><text class="ring-pct" id="ringPct" x="70" y="76" text-anchor="middle">0%</text><text class="ring-sub" x="70" y="94" text-anchor="middle">COMPLETE</text></svg>
+        <ul class="pbars" id="phaseBars" aria-label="Completion by phase"></ul>
+        <p class="caption" id="homeText" style="margin:0;text-align:center">Loading checklist…</p>
+      </div>
+    </article>
+    <article class="card b-cont" aria-labelledby="h-cont">
+      <h2 class="card-title" id="h-cont" style="font-size:1rem">Continue checklist</h2>
+      <p class="cont-text" id="contText">Loading…</p>
+      <div class="btn-row"><a class="btn btn-primary" id="contBtn" href="#/checklists">Open checklists</a></div>
+    </article>
+    <article class="card b-wid mini-ma" aria-labelledby="h-wid">
+      <h2 class="card-title" id="h-wid" style="font-size:1rem">4–20 mA quick scale <span class="badge badge-lpg">Pinned</span></h2>
+      <div class="form-grid">
+        <div class="field"><label for="mini-preset">Transmitter</label>
+          <select id="mini-preset">
+              <option value="0|25|barg|PT-1101 suction pressure">PT-1101 · 0–25 barg</option>
+              <option value="0|40|barg|PT-1102 discharge pressure">PT-1102 · 0–40 barg</option>
+              <option value="-20|80|°C|TT-1101 suction temperature">TT-1101 · −20–80 °C</option>
+              <option value="0|17500|mm|LT-2101 TK-201 level">LT-2101 · 0–17500 mm</option>
+              <option value="0|60|t/h|FT-3101 export flow">FT-3101 · 0–60 t/h</option>
+              <option value="0|100|%LEL|AT-4101 LEL detector">AT-4101 · 0–100 %LEL</option>
+          </select></div>
+        <div class="field"><label for="mini-ma">Current (mA)</label><input id="mini-ma" class="mono" type="text" inputmode="decimal" value="12" autocomplete="off"><div class="field-error" id="mini-err" role="alert" hidden></div></div>
+      </div>
+      <div class="mini-out"><span id="miniPct">50 %</span><span id="miniEu">12.5 barg</span></div>
+      <div class="status-line status-ok" id="miniStatus" role="status"><svg class="icon"><use href="#i-ok"/></svg><span>Normal — in measuring range</span></div>
+      <p style="margin:var(--sp-3) 0 0"><a href="#/tools/t-scaler">Open full calculator →</a></p>
+    </article>
+    <article class="card b-tags" aria-labelledby="h-tagsum">
+      <h2 class="card-title" id="h-tagsum" style="font-size:1rem">I/O tag summary</h2>
+      <div class="big-num" id="tagTotal">0</div>
+      <p class="caption" style="margin:var(--sp-1) 0 0">baseline tags · tap a chip to filter the matrix</p>
+      <div class="stat-chips" id="tagSubChips" aria-label="Tags by subsystem"></div>
+      <div class="stat-chips" id="tagTypeChips" aria-label="Tags by signal type"></div>
+    </article>
+    <article class="card b-stat" aria-labelledby="h-stat">
+      <h2 class="card-title" id="h-stat" style="font-size:1rem">Field status</h2>
+      <div class="btn-row">
+        <button type="button" class="toggle" data-wake-toggle aria-pressed="false"><span class="knob" aria-hidden="true"></span><span>Keep screen awake</span><span class="state" data-wake-state>OFF</span></button>
+        <button type="button" class="toggle" id="fieldToggle" aria-pressed="false"><span class="knob" aria-hidden="true"></span><span>Field mode</span><span class="state" id="fieldState">OFF</span></button>
+      </div>
+      <p class="caption" data-wake-hint style="margin:var(--sp-3) 0 0">Holds the display on during live FAT/SAT loop checks. Field mode gives AAA contrast and 52 px targets for sunlight and gloves.</p>
+    </article>
+  </div></div>
+  <h3>Guide sections</h3>
+  <div class="grid cols-2" id="homeLinks">
+    <a class="card link-card" href="#/scope"><svg class="icon"><use href="#i-scope"/></svg><span><strong>01 · Scope &amp; system basis</strong><small>Boundaries, deliverables, Purdue alignment</small></span></a>
+    <a class="card link-card" href="#/architecture"><svg class="icon"><use href="#i-net"/></svg><span><strong>02 · Architecture &amp; OT network</strong><small>Redundancy, rings, IEC 62443 zoning</small></span></a>
+    <a class="card link-card" href="#/io"><svg class="icon"><use href="#i-io"/></svg><span><strong>03 · I/O mapping &amp; tag database</strong><small>Naming, signals, registers, quality bits</small></span></a>
+    <a class="card link-card" href="#/logic"><svg class="icon"><use href="#i-logic"/></svg><span><strong>04 · Pump logic &amp; interlocks</strong><small>Duty/standby, NPSH, gas, ESD vs soft</small></span></a>
+    <a class="card link-card" href="#/hmi"><svg class="icon"><use href="#i-hmi"/></svg><span><strong>05 · HMI engineering</strong><small>ISA-101 four-level hierarchy</small></span></a>
+    <a class="card link-card" href="#/alarms"><svg class="icon"><use href="#i-alarm"/></svg><span><strong>06 · Alarm management</strong><small>ISA-18.2 priorities, delays, shelving</small></span></a>
+    <a class="card link-card" href="#/historian"><svg class="icon"><use href="#i-hist"/></svg><span><strong>07 · Historian &amp; reports</strong><small>Archiving, totalizers, shift reports</small></span></a>
+    <a class="card link-card" href="#/testing"><svg class="icon"><use href="#i-test"/></svg><span><strong>08 · FAT / IFAT / SAT</strong><small>Loop checks, C&amp;E, failover, handover</small></span></a>
+  </div>
+  <h3>Project at a glance</h3>
+  <dl class="kv">
+    <div><dt>Client</dt><dd>Turkmenbasi Refinery</dd></div>
+    <div><dt>System</dt><dd>LPG pumping skid, storage (sphere / bullet) and metering — SCADA monitoring &amp; control</dd></div>
+    <div><dt>Design standards</dt><dd>ISA-5.1 tagging · ISA-101 HMI · ISA-18.2 alarms · IEC 62443 OT security · IEC 61511 / 61508 for SIS interface</dd></div>
+    <div><dt>Lifecycle gates</dt><dd>Design freeze → FAT → IFAT → SAT → Handover</dd></div>
+  </dl>
+  <div class="callout caution"><svg class="icon"><use href="#i-warn"/></svg><div><p><strong>Applicability note.</strong> Setpoints, ranges, tag numbers and timings in this guide are engineering baselines and worked examples. The signed project documents (FDS, P&amp;IDs, instrument index, cause &amp; effect, client specifications) always take precedence. Confirm every value against them before use.</p></div></div>
+</section>
+
+<!-- ============ 01 SCOPE ============ -->
+<section class="view" id="view-scope" data-title="01 Scope &amp; system basis" aria-labelledby="h-scope">
+  <header class="view-head"><span class="eyebrow">Section 01 of 08</span><h2 id="h-scope">Project scope &amp; system basis</h2><p>Freeze the boundary first. Every later argument about I/O counts, interfaces and test coverage traces back to it.</p></header>
+  <h3 id="scope-boundary">1.1 Scope boundary matrix</h3>
+  <p>Agree this matrix with the client in writing at kick-off. Anything marked <em>Interface</em> needs a named counterpart engineer and an interface agreement.</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Scope boundary matrix"><table>
+    <thead><tr><th>Item</th><th>Status</th><th>SCADA responsibility</th></tr></thead>
+    <tbody>
+    <tr><td>Redundant SCADA servers, HMI and engineering workstations, historian</td><td><span class="badge badge-ok"><svg class="icon icon-sm"><use href="#i-ok"/></svg>In scope</span></td><td>Design, configure, test, hand over</td></tr>
+    <tr><td>LPG pumping skid control (P-101A/B) and PLC–SCADA data model</td><td><span class="badge badge-ok"><svg class="icon icon-sm"><use href="#i-ok"/></svg>In scope</span></td><td>Tag database, HMI, command handling; PLC code per contract split</td></tr>
+    <tr><td>Storage monitoring: sphere TK-201 and bullet TK-202</td><td><span class="badge badge-ok"><svg class="icon icon-sm"><use href="#i-ok"/></svg>In scope</span></td><td>Level, pressure, temperature, fill-limit alarms, trends</td></tr>
+    <tr><td>ESD PLC and F&amp;G controller</td><td><span class="badge badge-caution"><svg class="icon icon-sm"><use href="#i-warn"/></svg>Interface</span></td><td>Read status, first-out and events; no safety writes except approved reset handshake</td></tr>
+    <tr><td>Tank gauging system, custody flow computer</td><td><span class="badge badge-caution"><svg class="icon icon-sm"><use href="#i-warn"/></svg>Interface</span></td><td>Modbus data acquisition and display; flow computer remains the totalizer master</td></tr>
+    <tr><td>Refinery DCS / enterprise network gateway</td><td><span class="badge badge-caution"><svg class="icon icon-sm"><use href="#i-warn"/></svg>Interface</span></td><td>Firewall conduit, OPC UA tags published read-only</td></tr>
+    <tr><td>Field instruments, cabling, JBs, marshalling</td><td><span class="badge badge-diag">Out of scope</span></td><td>Receive installed &amp; loop-tested signals; raise defects via punchlist</td></tr>
+    <tr><td>SIL verification, process design, civil/electrical</td><td><span class="badge badge-diag">Out of scope</span></td><td>Consume results (SIL targets, setpoints, drawings)</td></tr>
+    </tbody></table></div>
+  <h3 id="scope-deliverables">1.2 Deliverables register</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Deliverables register"><table>
+    <thead><tr><th>Deliverable</th><th>Purpose</th><th>Approval gate</th></tr></thead>
+    <tbody>
+    <tr><td>Functional Design Specification (FDS)</td><td>Defines control, operation, interlocks, modes, interfaces</td><td>Design freeze</td></tr>
+    <tr><td>I/O list and tag database</td><td>Single source of truth for AI/AO/DI/DO, ranges, alarms, addresses</td><td>Design freeze</td></tr>
+    <tr><td>Network architecture and IP/VLAN plan</td><td>Zones, conduits, redundancy, addressing</td><td>Design freeze</td></tr>
+    <tr><td>HMI Philosophy &amp; Style Guide</td><td>Display hierarchy, colours, object library, navigation rules</td><td>Before graphics build</td></tr>
+    <tr><td>Alarm Philosophy &amp; Master Alarm Database</td><td>Priorities, limits, deadbands, delays, consequence and response</td><td>Before FAT</td></tr>
+    <tr><td>Cause &amp; Effect matrix (SCADA view)</td><td>Verifies ESD/F&amp;G actions are annunciated correctly</td><td>Before FAT</td></tr>
+    <tr><td>Historian &amp; reporting specification</td><td>Archive classes, retention, shift/daily reports</td><td>Before FAT</td></tr>
+    <tr><td>FAT / IFAT / SAT procedures</td><td>Test steps, acceptance criteria, record sheets</td><td>2 weeks before each test</td></tr>
+    <tr><td>As-built documents and backups</td><td>Handover dossier, software images, licences</td><td>Handover</td></tr>
+    </tbody></table></div>
+  <h3 id="scope-purdue">1.3 Reference architecture alignment</h3>
+  <p>Align every component to a Purdue level so zoning, firewall rules and ownership are unambiguous.</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Purdue level alignment"><table>
+    <thead><tr><th>Level</th><th>Contents on this project</th><th>Owner</th></tr></thead>
+    <tbody>
+    <tr><td class="mono">L0</td><td>Transmitters, valves, motors, gas detectors, radar gauges</td><td>Instrumentation</td></tr>
+    <tr><td class="mono">L1</td><td>Pumping PLC, ESD PLC, F&amp;G controller, tank gauging, flow computer</td><td>Control / SIS vendors</td></tr>
+    <tr><td class="mono">L2</td><td>SCADA servers, HMIs, engineering WS, historian</td><td>SCADA (this guide)</td></tr>
+    <tr><td class="mono">L3</td><td>Operations reporting, historian replica</td><td>SCADA / client IT</td></tr>
+    <tr><td class="mono">L3.5</td><td>DMZ: patching, remote access, data diode or firewall pair</td><td>Client OT security</td></tr>
+    <tr><td class="mono">L4</td><td>Refinery DCS and enterprise network</td><td>Client</td></tr>
+    </tbody></table></div>
+  <h3 id="scope-sequence">1.4 Execution sequence</h3>
+  <ol class="steps">
+    <li><strong>Kick-off and scope freeze.</strong> Sign the boundary matrix and deliverables register; open the RFI log.</li>
+    <li><strong>Design basis review.</strong> Collect P&amp;IDs, instrument index, datasheets, cause &amp; effect, LPG composition and vapour-pressure curve, tank strapping tables.</li>
+    <li><strong>FDS, I/O list, network design.</strong> Issue Rev A; client comments; Rev B approved = design freeze.</li>
+    <li><strong>Build.</strong> Tag database, PLC–SCADA mapping, graphics, alarms, historian, reports — in that order, so tag changes do not ripple into finished graphics.</li>
+    <li><strong>FAT</strong> at the integration facility with simulated I/O, then <strong>IFAT</strong> as equipment arrives on site.</li>
+    <li><strong>SAT</strong> with live field loops, then punchlist closure and handover.</li>
+  </ol>
+  <h3 id="scope-rfi">1.5 Items to freeze before FDS sign-off</h3>
+  <ul>
+    <li>LPG composition range (propane/butane split) and the vapour-pressure curve used for sub-cooling margin.</li>
+    <li>Pump duty point, minimum continuous flow and start/stop philosophy (local, remote, auto changeover).</li>
+    <li>Tank fill limits, level instrument ranges and independent high-high level hardwiring.</li>
+    <li>Responsibility split for PLC code, HMI faceplates and ESD status mirroring.</li>
+    <li>Time source, user directory, remote access policy and spare-capacity requirement.</li>
+  </ul>
+  <nav class="view-nav" aria-label="Section navigation"><a class="btn" href="#/home">← Overview</a><a class="btn btn-primary" href="#/architecture">02 Architecture →</a></nav>
+</section>
+
+<!-- ============ 02 ARCHITECTURE ============ -->
+<section class="view" id="view-architecture" data-title="02 Architecture &amp; OT network" aria-labelledby="h-architecture">
+  <header class="view-head"><span class="eyebrow">Section 02 of 08</span><h2 id="h-architecture">SCADA architecture &amp; OT network topology</h2><p>Redundant at every layer that can stop an operator seeing the plant; segregated at every boundary that can carry a threat.</p></header>
+  <h3 id="arch-diagram">2.1 Reference topology</h3>
+  <p class="diagram-hint"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Tap or press Enter on a component to see its linked I/O tags and interlocks. Use + / − to zoom and drag to pan.</span></p>
+  <div class="diagram-wrap" tabindex="0" role="region" aria-label="SCADA network architecture diagram, scrollable">
+<svg class="diagram" viewBox="0 0 960 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="netTitle netDesc" font-family="var(--d-font)">
+<title id="netTitle">SCADA network architecture</title>
+<desc id="netDesc">Four-zone Purdue-aligned architecture: enterprise and DMZ with firewall pair; redundant SCADA servers, historian and HMI workstations on dual LANs; an industrial Ethernet ring linking the pumping PLC, ESD PLC, fire and gas controller, tank gauging and flow computer; and field equipment, with hardwired safety lines in red.</desc>
+<rect class="d-bg" x="0" y="0" width="960" height="610" rx="10"/>
+<!-- Zone L4/L3.5 -->
+<rect class="d-zone" x="16" y="14" width="928" height="104" rx="8"/>
+<text class="d-zlabel" x="30" y="34">L4 / L3.5 · ENTERPRISE &amp; DMZ · SL-T 1–3</text>
+<rect class="d-box" x="40" y="48" width="210" height="52" rx="6"/>
+<text class="d-text" x="145" y="70" text-anchor="middle">Refinery DCS / Enterprise</text>
+<text class="d-dim" x="145" y="88" text-anchor="middle">Read-only reporting</text>
+<rect class="d-box d-acc-s" x="375" y="48" width="210" height="52" rx="6"/>
+<text class="d-text" x="480" y="70" text-anchor="middle">Firewall pair (HA)</text>
+<text class="d-dim" x="480" y="88" text-anchor="middle">IEC 62443 conduit · deny-by-default</text>
+<rect class="d-box" x="710" y="48" width="210" height="52" rx="6"/>
+<text class="d-text" x="815" y="70" text-anchor="middle">DMZ services</text>
+<text class="d-dim" x="815" y="88" text-anchor="middle">Hist. replica · patch · remote access</text>
+<line class="d-line" x1="250" y1="74" x2="375" y2="74"/>
+<line class="d-line" x1="585" y1="74" x2="710" y2="74"/>
+<line class="d-line" x1="480" y1="100" x2="480" y2="136"/>
+<!-- Zone L2 -->
+<rect class="d-zone" x="16" y="136" width="928" height="150" rx="8"/>
+<text class="d-zlabel" x="30" y="156">L2 · SCADA / OPERATIONS · SL-T 2</text>
+<g class="d-text" text-anchor="middle">
+<rect class="d-box d-acc-s" x="26" y="168" width="140" height="48" rx="6"/><text x="96" y="189">SCADA Server A</text><text class="d-dim" x="96" y="205">Primary</text>
+<rect class="d-box" x="180" y="168" width="140" height="48" rx="6"/><text x="250" y="189">SCADA Server B</text><text class="d-dim" x="250" y="205">Hot standby</text>
+<rect class="d-box" x="334" y="168" width="140" height="48" rx="6"/><text x="404" y="189">Historian</text><text class="d-dim" x="404" y="205">Archive + reports</text>
+<rect class="d-box" x="488" y="168" width="140" height="48" rx="6"/><text x="558" y="189">Operator HMI 1</text><text class="d-dim" x="558" y="205">ISA-101 L1–L4</text>
+<rect class="d-box" x="642" y="168" width="140" height="48" rx="6"/><text x="712" y="189">Operator HMI 2</text><text class="d-dim" x="712" y="205">ISA-101 L1–L4</text>
+<rect class="d-box" x="796" y="168" width="128" height="48" rx="6"/><text x="860" y="189">Engineering WS</text><text class="d-dim" x="860" y="205">Config · diag</text>
+</g>
+<line class="d-line d-dash" x1="166" y1="192" x2="180" y2="192"/>
+<g class="d-line"><line x1="96" y1="216" x2="96" y2="240"/><line x1="250" y1="216" x2="250" y2="240"/><line x1="404" y1="216" x2="404" y2="240"/><line x1="558" y1="216" x2="558" y2="240"/><line x1="712" y1="216" x2="712" y2="240"/><line x1="860" y1="216" x2="860" y2="240"/></g>
+<rect class="d-bar" x="26" y="240" width="898" height="32" rx="6"/>
+<text class="d-text" x="475" y="261" text-anchor="middle">L2 core switches · redundant LAN A / LAN B (PRP)</text>
+<!-- Zone L1 -->
+<rect class="d-zone" x="16" y="304" width="928" height="156" rx="8"/>
+<text class="d-zlabel" x="30" y="324">L1 · CONTROL &amp; SAFETY · SIL-rated zone SL-T 3</text>
+<line class="d-line" x1="200" y1="272" x2="200" y2="338"/>
+<line class="d-line d-dash" x1="760" y1="272" x2="760" y2="338"/>
+<rect class="d-ring" x="40" y="338" width="880" height="32" rx="16"/>
+<text class="d-text" x="480" y="359" text-anchor="middle">Industrial Ethernet ring · RSTP / MRP · &lt; 50 ms recovery target</text>
+<g class="d-text" text-anchor="middle">
+<rect class="d-box d-acc-s" x="26" y="388" width="164" height="52" rx="6"/><text x="108" y="409">Pumping PLC</text><text class="d-dim" x="108" y="426">Redundant CPU</text>
+<rect class="d-box d-alarm-s" x="210" y="388" width="164" height="52" rx="6"/><text x="292" y="409">ESD PLC</text><text class="d-dim" x="292" y="426">SIL-rated · isolated</text>
+<rect class="d-box" x="394" y="388" width="164" height="52" rx="6"/><text x="476" y="409">F&amp;G Controller</text><text class="d-dim" x="476" y="426">Gas · flame · deluge</text>
+<rect class="d-box" x="578" y="388" width="164" height="52" rx="6"/><text x="660" y="409">Tank Gauging</text><text class="d-dim" x="660" y="426">Radar · Modbus</text>
+<rect class="d-box" x="762" y="388" width="164" height="52" rx="6"/><text x="844" y="409">Flow Computer</text><text class="d-dim" x="844" y="426">Coriolis · custody</text>
+</g>
+<g class="d-line"><line x1="108" y1="370" x2="108" y2="388"/><line x1="292" y1="370" x2="292" y2="388"/><line x1="476" y1="370" x2="476" y2="388"/><line x1="660" y1="370" x2="660" y2="388"/><line x1="844" y1="370" x2="844" y2="388"/></g>
+<!-- Zone L0 -->
+<rect class="d-zone" x="16" y="478" width="928" height="100" rx="8"/>
+<text class="d-zlabel" x="30" y="496">L0 · FIELD</text>
+<g class="d-line"><line x1="108" y1="440" x2="108" y2="508"/><line x1="476" y1="440" x2="476" y2="508"/><line x1="660" y1="440" x2="660" y2="508"/><line x1="844" y1="440" x2="844" y2="508"/></g>
+<line class="d-line d-red" x1="292" y1="440" x2="292" y2="508"/>
+<g class="d-text" text-anchor="middle">
+<rect class="d-box" x="26" y="508" width="164" height="54" rx="6"/><text x="108" y="530">Pumps P-101A/B</text><text class="d-dim" x="108" y="548">Motors · MCC · sensors</text>
+<rect class="d-box d-alarm-s" x="210" y="508" width="164" height="54" rx="6"/><text x="292" y="530">ESD valves XV-xxxx</text><text class="d-dim" x="292" y="548">Hardwired trip outputs</text>
+<rect class="d-box" x="394" y="508" width="164" height="54" rx="6"/><text x="476" y="530">Gas / flame detectors</text><text class="d-dim" x="476" y="548">LEL · H2S · UV/IR</text>
+<rect class="d-box" x="578" y="508" width="164" height="54" rx="6"/><text x="660" y="530">Tanks TK-201/202</text><text class="d-dim" x="660" y="548">Radar · PT · TT · LSHH</text>
+<rect class="d-box" x="762" y="508" width="164" height="54" rx="6"/><text x="844" y="530">Metering skid</text><text class="d-dim" x="844" y="548">FT · DT · TT · PT</text>
+</g>
+<!-- Legend -->
+<g class="d-dim" font-size="11">
+<line class="d-line" x1="30" y1="594" x2="64" y2="594"/><text x="70" y="598">Ethernet</text>
+<line class="d-line d-dash" x1="150" y1="594" x2="184" y2="594"/><text x="190" y="598">Redundant / heartbeat</text>
+<line class="d-line d-red" x1="340" y1="594" x2="374" y2="594"/><text x="380" y="598">Hardwired safety (not via SCADA)</text>
+<text x="930" y="598" text-anchor="end">Zones per IEC 62443-3-2</text>
+</g>
+
+<g class="hits">
+<rect class="hit" data-node="net:dcs" x="40" y="48" width="210" height="52" rx="6" tabindex="0" role="button" aria-label="Refinery DCS and enterprise: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:fw" x="375" y="48" width="210" height="52" rx="6" tabindex="0" role="button" aria-label="Firewall pair: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:dmz" x="710" y="48" width="210" height="52" rx="6" tabindex="0" role="button" aria-label="DMZ services: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:srvA" x="26" y="168" width="140" height="48" rx="6" tabindex="0" role="button" aria-label="SCADA server A: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:srvB" x="180" y="168" width="140" height="48" rx="6" tabindex="0" role="button" aria-label="SCADA server B: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:hist" x="334" y="168" width="140" height="48" rx="6" tabindex="0" role="button" aria-label="Historian: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:hmi1" x="488" y="168" width="140" height="48" rx="6" tabindex="0" role="button" aria-label="Operator HMI 1: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:hmi2" x="642" y="168" width="140" height="48" rx="6" tabindex="0" role="button" aria-label="Operator HMI 2: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:ews" x="796" y="168" width="128" height="48" rx="6" tabindex="0" role="button" aria-label="Engineering workstation: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:sw" x="26" y="240" width="898" height="32" rx="6" tabindex="0" role="button" aria-label="L2 core switches: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:ring" x="40" y="338" width="880" height="32" rx="6" tabindex="0" role="button" aria-label="Industrial Ethernet ring: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:plc" x="26" y="388" width="164" height="52" rx="6" tabindex="0" role="button" aria-label="Pumping PLC: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:esd" x="210" y="388" width="164" height="52" rx="6" tabindex="0" role="button" aria-label="ESD PLC: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:fg" x="394" y="388" width="164" height="52" rx="6" tabindex="0" role="button" aria-label="Fire and gas controller: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:tgs" x="578" y="388" width="164" height="52" rx="6" tabindex="0" role="button" aria-label="Tank gauging: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:fc" x="762" y="388" width="164" height="52" rx="6" tabindex="0" role="button" aria-label="Flow computer: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:fpumps" x="26" y="508" width="164" height="54" rx="6" tabindex="0" role="button" aria-label="Field pumps: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:fesd" x="210" y="508" width="164" height="54" rx="6" tabindex="0" role="button" aria-label="ESD valves: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:fgas" x="394" y="508" width="164" height="54" rx="6" tabindex="0" role="button" aria-label="Gas and flame detectors: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:ftanks" x="578" y="508" width="164" height="54" rx="6" tabindex="0" role="button" aria-label="Tanks: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="net:fmeter" x="762" y="508" width="164" height="54" rx="6" tabindex="0" role="button" aria-label="Metering skid: show linked I/O tags and interlocks"/>
+</g>
+</svg>
+  </div>
+  <p class="caption">Red lines are hardwired safety signals that never traverse the SCADA network. Dashed lines are redundant or heartbeat links.</p>
+  <h3 id="arch-components">2.2 Component specification</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Component specification"><table>
+    <thead><tr><th>Component</th><th>Design rule</th><th>Verify at</th></tr></thead>
+    <tbody>
+    <tr><td>SCADA servers A/B</td><td>Hot-standby pair; dedicated heartbeat link; clients reconnect automatically; target failover ≤ 30 s with no data loss</td><td>FAT, SAT</td></tr>
+    <tr><td>Historian</td><td>Store-and-forward at the server; buffer ≥ 72 h if the historian is offline</td><td>FAT</td></tr>
+    <tr><td>Operator HMI ×2</td><td>Identical, interchangeable; any one can run the plant; multi-monitor optional</td><td>FAT</td></tr>
+    <tr><td>Engineering workstation</td><td>Only node permitted to download configuration; local disk encrypted; USB disabled by policy</td><td>SAT</td></tr>
+    <tr><td>Control network</td><td>Managed switches in a ring (RSTP or MRP) with dual uplinks to L2 core; ring-break recovery target &lt; 50 ms (MRP) or documented RSTP time</td><td>FAT, SAT</td></tr>
+    <tr><td>Pumping PLC</td><td>Redundant CPU, bumpless switchover, diagnostics exposed as tags</td><td>FAT</td></tr>
+    <tr><td>ESD PLC / F&amp;G</td><td>Separate network segment or firewall-protected; SCADA read-only (Modbus TCP or OPC UA); reset via approved handshake only</td><td>IFAT</td></tr>
+    <tr><td>Time synchronisation</td><td>GPS/NTP master clock to all nodes; SOE sources timestamp at the controller</td><td>SAT</td></tr>
+    <tr><td>Power</td><td>Online UPS for servers, switches, PLC racks; ≥ 30 min runtime; UPS status as tags</td><td>SAT</td></tr>
+    </tbody></table></div>
+  <h3 id="arch-protocols">2.3 Communication links</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Communication links"><table>
+    <thead><tr><th>Link</th><th>Protocol</th><th>Direction</th><th>Notes</th></tr></thead>
+    <tbody>
+    <tr><td>Pumping PLC ↔ SCADA</td><td>OPC UA (preferred) or vendor driver</td><td>R/W</td><td>Commands use a pulse-with-feedback pattern; quality flag on every tag</td></tr>
+    <tr><td>ESD PLC → SCADA</td><td>Modbus TCP</td><td>Read-only</td><td>Status, first-out, bypass flags; SOE time stamped in controller</td></tr>
+    <tr><td>F&amp;G → SCADA</td><td>Modbus TCP</td><td>Read-only</td><td>Detector values, voting results, system fault</td></tr>
+    <tr><td>Tank gauging → SCADA</td><td>Modbus RTU via gateway or TCP</td><td>Read</td><td>Poll ≤ 2 s; detect stale data using a heartbeat register</td></tr>
+    <tr><td>Flow computer → SCADA</td><td>Modbus TCP</td><td>Read</td><td>32-bit totals read atomically; reset blocked from SCADA</td></tr>
+    <tr><td>SCADA → refinery DCS</td><td>OPC UA via firewall</td><td>Read-only</td><td>Whitelisted node set; no inbound connections to L2</td></tr>
+    </tbody></table></div>
+  <h3 id="arch-62443">2.4 IEC 62443 zoning</h3>
+  <p>Define zones by function and consequence, conduits by the traffic that must cross. Document each in the zone/conduit diagram and firewall rule matrix.</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="IEC 62443 zones"><table>
+    <thead><tr><th>Zone</th><th>Target SL</th><th>Allowed conduits</th></tr></thead>
+    <tbody>
+    <tr><td>Safety (ESD, F&amp;G)</td><td class="mono">SL-T 3</td><td>Read-only Modbus/OPC UA to control zone; engineering access via dedicated path with approvals</td></tr>
+    <tr><td>Control (PLC, TGS, FC)</td><td class="mono">SL-T 2</td><td>OPC UA / Modbus from SCADA; no direct enterprise access</td></tr>
+    <tr><td>SCADA / operations</td><td class="mono">SL-T 2</td><td>Out: read-only to DMZ; In: patches via DMZ only</td></tr>
+    <tr><td>DMZ</td><td class="mono">SL-T 3</td><td>Brokered access; session recording for remote vendors</td></tr>
+    <tr><td>Enterprise</td><td class="mono">SL-T 1</td><td>Initiates only to DMZ</td></tr>
+    </tbody></table></div>
+  <h4>Hardening baseline</h4>
+  <ul>
+    <li>Role-based access: operator, supervisor, engineer, administrator; individual accounts, no shared logins; lockout and password policy per client.</li>
+    <li>Disable unused switch ports and services; port security on field-facing access ports; USB mass storage blocked.</li>
+    <li>Application allow-listing on HMIs and servers; antivirus definitions updated through the DMZ.</li>
+    <li>Patch only after vendor qualification and a restore point; record in the change log.</li>
+    <li>Syslog and SCADA audit trail to a central collector; nightly backups plus offline copy.</li>
+  </ul>
+  <nav class="view-nav" aria-label="Section navigation"><a class="btn" href="#/scope">← 01 Scope</a><a class="btn btn-primary" href="#/io">03 I/O &amp; tags →</a></nav>
+</section>
+
+<!-- ============ 03 IO ============ -->
+<section class="view" id="view-io" data-title="03 I/O mapping &amp; tag database" aria-labelledby="h-io">
+  <header class="view-head"><span class="eyebrow">Section 03 of 08</span><h2 id="h-io">Field instrumentation, I/O mapping &amp; tag database</h2><p>One tag, one name, one range, one address — consistent from P&amp;ID to PLC to historian to HMI.</p></header>
+  <h3 id="io-naming">3.1 Tag naming convention</h3>
+  <p>Instrument tags follow ISA-5.1 (<code>PT-1101A</code>). SCADA tags add area, equipment and attribute so OPC and historian paths are self-describing:</p>
+  <p><code>AREA.EQUIPMENT.INSTRUMENT.ATTRIBUTE</code> → <code>LPG.P101A.PT1101A.PV</code></p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Tag naming rules"><table>
+    <thead><tr><th>Element</th><th>Rule</th><th>Example</th></tr></thead>
+    <tbody>
+    <tr><td>Loop number</td><td>First digit = unit group: 1 pumps, 2 storage, 3 metering, 4 safety/F&amp;G, 9 system</td><td class="mono">PT-1101, LT-2101, FT-3101, AT-4101</td></tr>
+    <tr><td>Suffix</td><td>A/B for duty/standby duplicates</td><td class="mono">XS-1101A</td></tr>
+    <tr><td>Attribute</td><td>PV, SP, OUT, MODE, ALM.HH/H/L/LL, QUAL, CMD, FB</td><td class="mono">LPG.TK201.LT2101.ALM.HH</td></tr>
+    <tr><td>Characters</td><td>Upper case, letters, digits, hyphen in instrument tags, underscore or dot in SCADA paths; ≤ 32 characters</td><td class="mono">LPG_P101A_RUN_FB</td></tr>
+    <tr><td>Description</td><td>≤ 40 characters, noun first, no abbreviations the operator does not use</td><td>Pump A suction pressure</td></tr>
+    </tbody></table></div>
+  <p>ISA first letters used: <strong>P</strong> pressure, <strong>T</strong> temperature, <strong>L</strong> level, <strong>F</strong> flow, <strong>A</strong> analysis (gas), <strong>V</strong> vibration, <strong>J</strong> power/current, <strong>D</strong> density, <strong>X</strong> unclassified, <strong>H</strong> hand, <strong>U</strong> multivariable/status, <strong>Z</strong> position.</p>
+  <h3 id="io-signals">3.2 Signal types and electrical standards</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Signal types"><table>
+    <thead><tr><th>Type</th><th>Typical signal</th><th>Notes</th></tr></thead>
+    <tbody>
+    <tr><td class="mono">AI</td><td>4–20 mA, 2-wire, HART</td><td>Loop-powered; NAMUR NE43 fault current; HART PV only to SCADA, diagnostics via asset tool</td></tr>
+    <tr><td class="mono">AO</td><td>4–20 mA to valve positioner</td><td>Fail position per P&amp;ID; output read-back wherever available</td></tr>
+    <tr><td class="mono">DI</td><td>24 VDC dry/NAMUR contact</td><td>Fail-safe polarity: healthy = energised; debounce 50–100 ms in PLC</td></tr>
+    <tr><td class="mono">DO</td><td>24 VDC relay or solid-state</td><td>Pulse commands (1–2 s) for start/stop; maintained for valves with feedback</td></tr>
+    </tbody></table></div>
+  <h3 id="io-scaling">3.3 4–20 mA scaling and fault ranges</h3>
+  <p>Engineering value: <code>EU = LRV + (mA − 4) / 16 × (URV − LRV)</code>. Use the <a href="#/tools">calculator</a> for quick checks.</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Fault ranges"><table>
+    <thead><tr><th>Current</th><th>Meaning</th><th>PLC / SCADA action</th></tr></thead>
+    <tbody>
+    <tr><td class="mono">&lt; 3.6 mA</td><td>Fault: wire break, short, transmitter failure</td><td>Set fault bit; quality = bad; Diagnostic alarm; freeze or substitute per rule</td></tr>
+    <tr><td class="mono">3.6 – 3.8 mA</td><td>Under-range (sensor saturated low)</td><td>Quality uncertain; display value flagged</td></tr>
+    <tr><td class="mono">3.8 – 20.5 mA</td><td>Measuring range</td><td>Normal processing</td></tr>
+    <tr><td class="mono">20.5 – 21 mA</td><td>Over-range (saturated high)</td><td>Quality uncertain; process alarm logic still active</td></tr>
+    <tr><td class="mono">&gt; 21 mA</td><td>Fault: short or transmitter failure</td><td>Same as low fault</td></tr>
+    </tbody></table></div>
+  <h3 id="io-registers">3.4 Modbus and OPC UA register mapping</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Register map convention"><table>
+    <thead><tr><th>Data</th><th>Modbus area</th><th>Format</th><th>Baseline address range</th></tr></thead>
+    <tbody>
+    <tr><td>AI process values</td><td>Input registers (3x)</td><td>Float32, 2 registers, word order agreed per device</td><td class="mono">30001 +2 per tag</td></tr>
+    <tr><td>AO outputs / setpoints</td><td>Holding registers (4x)</td><td>Float32, 2 registers</td><td class="mono">40001 +2 per tag</td></tr>
+    <tr><td>DI status</td><td>Discrete inputs (1x)</td><td>1 bit, or packed 16-bit status word</td><td class="mono">10001 +1 per tag</td></tr>
+    <tr><td>DO commands</td><td>Coils (0x)</td><td>1 bit; pulse by PLC</td><td class="mono">00001 +1 per tag</td></tr>
+    <tr><td>Counters / totals</td><td>Input registers</td><td>UInt32 (2 regs) with scale factor</td><td class="mono">32001 +</td></tr>
+    </tbody></table></div>
+  <p>Leave at least 20 % spare space in each block. OPC UA nodes mirror the same hierarchy, for example <code>ns=2;s=LPG.P101A.PT1101A.PV</code>, and carry the OPC quality code alongside the value. Publish the register map as a controlled document and revision it with the I/O list.</p>
+  <h3 id="io-quality">3.5 Bad quality and fault bit handling</h3>
+  <ol class="steps">
+    <li><strong>Detect.</strong> PLC sets <code>FAULT</code> from out-of-range current, HART status, comms timeout or stale heartbeat. SCADA also sets bad quality when the OPC driver reports it.</li>
+    <li><strong>Display.</strong> Never show a stale value as live. Replace numerics with a quality flag and hatch pattern; keep the last good value in the faceplate for reference.</li>
+    <li><strong>Substitute.</strong> Control logic uses hold-last-good for a short time (for example 5 s) then fails to a defined safe state. Calculations (totals, averages) exclude bad samples.</li>
+    <li><strong>Alarm.</strong> Raise one Diagnostic alarm per failed instrument; suppress its process alarms while quality is bad to avoid floods.</li>
+    <li><strong>Log.</strong> Time-stamp the fault and the recovery in the event journal; require operator acknowledgement on recovery for safety-related inputs.</li>
+  </ol>
+  <div class="callout info"><svg class="icon"><use href="#i-info"/></svg><div><p>Browse the baseline tag set in the <a href="#/tags">I/O tag &amp; alarm matrix</a>, filterable by subsystem and signal type.</p></div></div>
+  <nav class="view-nav" aria-label="Section navigation"><a class="btn" href="#/architecture">← 02 Architecture</a><a class="btn btn-primary" href="#/logic">04 Pump logic →</a></nav>
+</section>
+
+<!-- ============ 04 LOGIC ============ -->
+<section class="view" id="view-logic" data-title="04 Pump logic &amp; interlocks" aria-labelledby="h-logic">
+  <header class="view-head"><span class="eyebrow">Section 04 of 08</span><h2 id="h-logic">LPG pumping control logic &amp; safety interlocks</h2><p>SCADA coordinates and informs; the safety layer protects. Keep that line sharp.</p></header>
+  <h3 id="logic-overview">4.1 Control overview</h3>
+  <p class="diagram-hint"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"/></svg><span>Tap or press Enter on a component to see its linked I/O tags and interlocks. Use + / − to zoom and drag to pan.</span></p>
+  <div class="diagram-wrap" tabindex="0" role="region" aria-label="LPG pumping control overview diagram, scrollable">
+<svg class="diagram" viewBox="0 0 960 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pumpTitle pumpDesc" font-family="var(--d-font)">
+<title id="pumpTitle">LPG pumping control overview</title>
+<desc id="pumpDesc">Process schematic: sphere TK-201 and bullet TK-202 feed a suction header through ESD valve XV-2102 to duty/standby pumps P-101A and P-101B. Each pump discharges through a check valve and motor-operated valve to a header with Coriolis meter FT-3101 and control valve FV-3101. A minimum-flow line with FV-1101 returns to the tank. The ESD PLC drives tank valves by hardwired lines.</desc>
+<rect class="d-bg" x="0" y="0" width="960" height="520" rx="10"/>
+<!-- control row -->
+<rect class="d-box d-alarm-s" x="30" y="10" width="200" height="46" rx="6"/><text class="d-text" x="130" y="29" text-anchor="middle">ESD PLC (SIL)</text><text class="d-dim" x="130" y="46" text-anchor="middle" font-size="10">Trips XV-2101/2102 + pump MCCs</text>
+<rect class="d-box d-acc-s" x="380" y="14" width="200" height="42" rx="6"/><text class="d-text" x="480" y="40" text-anchor="middle">Pumping PLC</text>
+<rect class="d-box" x="730" y="14" width="200" height="42" rx="6"/><text class="d-text" x="830" y="40" text-anchor="middle">SCADA / HMI</text>
+<line class="d-line d-dash" x1="580" y1="35" x2="730" y2="35"/><text class="d-dim" x="655" y="29" text-anchor="middle" font-size="10">OPC UA / Modbus TCP</text>
+<line class="d-line d-dash" x1="230" y1="35" x2="380" y2="35"/><text class="d-dim" x="305" y="29" text-anchor="middle" font-size="10">status (read-only)</text>
+<!-- tank sphere -->
+<defs><clipPath id="sphClip"><circle cx="90" cy="230" r="54"/></clipPath></defs>
+<circle class="d-vessel" cx="90" cy="230" r="55"/>
+<rect class="d-liquid" x="30" y="236" width="120" height="60" clip-path="url(#sphClip)"/>
+<text class="d-text" x="90" y="226" text-anchor="middle" font-weight="700">TK-201</text>
+<text class="d-dim" x="90" y="244" text-anchor="middle" font-size="11">Sphere</text>
+<!-- bullet -->
+<rect class="d-vessel" x="30" y="336" width="150" height="54" rx="27"/>
+<text class="d-text" x="105" y="368" text-anchor="middle" font-weight="700">TK-202 Bullet</text>
+<!-- inlet -->
+<line class="d-pipe" x1="40" y1="128" x2="90" y2="128"/><line class="d-pipe" x1="90" y1="128" x2="90" y2="175"/>
+<path class="d-valve" d="M60 120 l14 8 l-14 8 z M88 120 l-14 8 l14 8 z" transform="translate(-4 0)"/>
+<text class="d-dim" x="40" y="116" font-size="10">XV-2101</text>
+<text class="d-dim" x="40" y="150" font-size="10">Receipt</text>
+<line class="d-line d-red" x1="52" y1="56" x2="52" y2="120"/>
+<!-- outlet / suction header -->
+<line class="d-pipe" x1="90" y1="285" x2="90" y2="300"/>
+<line class="d-pipe" x1="90" y1="300" x2="480" y2="300"/>
+<line class="d-pipe" x1="180" y1="363" x2="222" y2="363"/><line class="d-pipe" x1="222" y1="363" x2="222" y2="300"/>
+<path class="d-valve" d="M82 290 l8 14 l8 -14 z"/>
+<text class="d-dim" x="104" y="294" font-size="10">XV-2102</text>
+<path class="d-line d-red d-dash" d="M20 56 L20 292 L80 292" fill="none"/>
+<text class="d-dim" x="258" y="318" font-size="10">Suction header</text>
+<!-- pumps -->
+<g>
+<line class="d-pipe" x1="330" y1="300" x2="330" y2="326"/><line class="d-pipe" x1="480" y1="300" x2="480" y2="326"/>
+<circle class="d-pump" cx="330" cy="350" r="24"/><path class="d-pumpi" d="M322 340 L342 350 L322 360 Z"/>
+<circle class="d-pump" cx="480" cy="350" r="24"/><path class="d-pumpi" d="M472 340 L492 350 L472 360 Z"/>
+<text class="d-text" x="296" y="348" text-anchor="end" font-weight="700">P-101A</text><text class="d-dim" x="296" y="362" text-anchor="end" font-size="10">Duty</text>
+<text class="d-text" x="446" y="348" text-anchor="end" font-weight="700">P-101B</text><text class="d-dim" x="446" y="362" text-anchor="end" font-size="10">Standby</text>
+<line class="d-pipe" x1="330" y1="374" x2="330" y2="440"/><line class="d-pipe" x1="480" y1="374" x2="480" y2="440"/>
+<path class="d-valve" d="M323 425 l7 -12 l7 12 z M323 405 l7 12 l7 -12 z" transform="translate(0 6)"/>
+<text class="d-dim" x="344" y="428" font-size="10">XV-1101A</text><text class="d-dim" x="494" y="428" font-size="10">XV-1101B</text>
+<path class="d-valve" d="M473 431 l7 -12 l7 12 z M473 411 l7 12 l7 -12 z"/>
+</g>
+<rect class="d-pill" x="258" y="256" width="64" height="20" rx="10"/><text class="d-pt" x="290" y="270" text-anchor="middle">PT-1101A</text>
+<rect class="d-pill" x="408" y="256" width="64" height="20" rx="10"/><text class="d-pt" x="440" y="270" text-anchor="middle">PT-1101B</text>
+<rect class="d-pill" x="232" y="466" width="64" height="20" rx="10"/><text class="d-pt" x="264" y="480" text-anchor="middle">PT-1102A</text>
+<rect class="d-pill" x="520" y="466" width="64" height="20" rx="10"/><text class="d-pt" x="552" y="480" text-anchor="middle">PT-1102B</text>
+<rect class="d-pill d-alarm-s" x="358" y="378" width="52" height="18" rx="9"/><text class="d-pt" x="384" y="391" text-anchor="middle">VT/TT</text>
+<!-- ESD pump trip chips -->
+<!-- discharge header -->
+<line class="d-pipe" x1="330" y1="440" x2="900" y2="440"/>
+<text class="d-dim" x="400" y="458" font-size="10">Discharge header</text>
+<rect class="d-meter" x="640" y="418" width="74" height="44" rx="6"/><text class="d-text" x="677" y="438" text-anchor="middle" font-weight="700">FT-3101</text><text class="d-dim" x="677" y="453" text-anchor="middle" font-size="10">Coriolis</text>
+<rect class="d-pill" x="722" y="396" width="62" height="20" rx="10"/><text class="d-pt" x="753" y="410" text-anchor="middle">PT-3101</text>
+<path class="d-valve" d="M800 428 l12 12 l-12 12 z M824 428 l-12 12 l12 12 z"/>
+<text class="d-text" x="812" y="474" text-anchor="middle" font-size="12" font-weight="700">FV-3101</text>
+<line class="d-pipe" x1="900" y1="440" x2="900" y2="300"/><path class="d-arrow" d="M892 310 l8 -14 l8 14 z"/>
+<text class="d-text" x="900" y="268" text-anchor="middle">To loading /</text>
+<text class="d-text" x="900" y="282" text-anchor="middle">pipeline</text>
+<!-- min-flow recirculation -->
+<line class="d-pipe d-dash" x1="600" y1="440" x2="600" y2="236"/><line class="d-pipe d-dash" x1="600" y1="236" x2="146" y2="236"/>
+<path class="d-valve" d="M362 226 l10 10 l-10 10 z M382 226 l-10 10 l10 10 z"/>
+<text class="d-text" x="372" y="222" text-anchor="middle" font-size="11" font-weight="700">FV-1101</text>
+<text class="d-dim" x="500" y="230" text-anchor="middle" font-size="10">Min-flow recirculation</text>
+<!-- tank instruments -->
+<rect class="d-pill" x="152" y="158" width="62" height="20" rx="10"/><text class="d-pt" x="183" y="172" text-anchor="middle">LT-2101</text>
+<rect class="d-pill" x="152" y="182" width="62" height="20" rx="10"/><text class="d-pt" x="183" y="196" text-anchor="middle">PT-2101</text>
+<rect class="d-pill d-alarm-s" x="152" y="110" width="68" height="20" rx="10"/><text class="d-pt" x="186" y="124" text-anchor="middle">LSHH-2101</text>
+<!-- gas detector -->
+<rect class="d-pill d-alarm-s" x="640" y="330" width="70" height="20" rx="10"/><text class="d-pt" x="675" y="344" text-anchor="middle">AT-4101</text>
+<text class="d-dim" x="675" y="364" text-anchor="middle" font-size="10">LEL pump area</text>
+<!-- legend -->
+<g class="d-dim" font-size="11">
+<line class="d-pipe" x1="30" y1="504" x2="64" y2="504"/><text x="70" y="508">Process line</text>
+<line class="d-pipe d-dash" x1="170" y1="504" x2="204" y2="504"/><text x="210" y="508">Min-flow</text>
+<line class="d-line d-red" x1="290" y1="504" x2="324" y2="504"/><text x="330" y="508">Hardwired ESD</text>
+<rect class="d-pill" x="440" y="496" width="38" height="16" rx="8"/><text x="486" y="508">Instrument → PLC I/O (4–20 mA / HART / 24 VDC)</text>
+</g>
+
+<g class="hits">
+<rect class="hit" data-node="pump:esd" x="30" y="10" width="200" height="46" rx="6" tabindex="0" role="button" aria-label="ESD PLC: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:plc" x="380" y="14" width="200" height="42" rx="6" tabindex="0" role="button" aria-label="Pumping PLC: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:scada" x="730" y="14" width="200" height="42" rx="6" tabindex="0" role="button" aria-label="SCADA and HMI: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:tk201" x="34" y="174" width="112" height="112" rx="6" tabindex="0" role="button" aria-label="Tank TK-201 sphere: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:tk202" x="30" y="336" width="150" height="54" rx="6" tabindex="0" role="button" aria-label="Tank TK-202 bullet: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:xv2101" x="44" y="110" width="44" height="32" rx="6" tabindex="0" role="button" aria-label="Inlet ESD valve XV-2101: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:xv2102" x="74" y="284" width="46" height="26" rx="6" tabindex="0" role="button" aria-label="Outlet ESD valve XV-2102: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:pumpA" x="300" y="322" width="60" height="56" rx="6" tabindex="0" role="button" aria-label="Pump P-101A: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:pumpB" x="450" y="322" width="60" height="56" rx="6" tabindex="0" role="button" aria-label="Pump P-101B: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:xv1101A" x="314" y="404" width="34" height="34" rx="6" tabindex="0" role="button" aria-label="Discharge valve XV-1101A: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:xv1101B" x="464" y="404" width="34" height="34" rx="6" tabindex="0" role="button" aria-label="Discharge valve XV-1101B: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:fv1101" x="356" y="220" width="32" height="32" rx="6" tabindex="0" role="button" aria-label="Minimum-flow valve FV-1101: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:ft3101" x="638" y="416" width="78" height="48" rx="6" tabindex="0" role="button" aria-label="Coriolis meter FT-3101: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:fv3101" x="794" y="422" width="36" height="36" rx="6" tabindex="0" role="button" aria-label="Export control valve FV-3101: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:lt2101" x="152" y="158" width="62" height="20" rx="6" tabindex="0" role="button" aria-label="Level LT-2101: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:pt2101" x="152" y="182" width="62" height="20" rx="6" tabindex="0" role="button" aria-label="Pressure PT-2101: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:lshh2101" x="152" y="110" width="68" height="20" rx="6" tabindex="0" role="button" aria-label="High-high level switch LSHH-2101: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:pt1101A" x="258" y="256" width="64" height="20" rx="6" tabindex="0" role="button" aria-label="Suction pressure PT-1101A: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:pt1101B" x="408" y="256" width="64" height="20" rx="6" tabindex="0" role="button" aria-label="Suction pressure PT-1101B: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:pt1102A" x="232" y="466" width="64" height="20" rx="6" tabindex="0" role="button" aria-label="Discharge pressure PT-1102A: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:pt1102B" x="520" y="466" width="64" height="20" rx="6" tabindex="0" role="button" aria-label="Discharge pressure PT-1102B: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:vttt" x="358" y="378" width="52" height="18" rx="6" tabindex="0" role="button" aria-label="Vibration and bearing temperature: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:pt3101" x="722" y="396" width="62" height="20" rx="6" tabindex="0" role="button" aria-label="Meter pressure PT-3101: show linked I/O tags and interlocks"/>
+<rect class="hit" data-node="pump:at4101" x="640" y="330" width="70" height="20" rx="6" tabindex="0" role="button" aria-label="LEL detector AT-4101: show linked I/O tags and interlocks"/>
+</g>
+</svg>
+  </div>
+  <h3 id="logic-seq">4.2 Duty / standby pump sequencing</h3>
+  <ol class="steps">
+    <li><strong>Select.</strong> Operator picks duty pump (A or B) and mode: Local, Manual, Auto. Auto enables automatic changeover.</li>
+    <li><strong>Check permissives.</strong> All start permissives true and displayed on the faceplate with the first failing item highlighted.</li>
+    <li><strong>Prepare.</strong> Open suction path, open minimum-flow valve FV-1101, confirm suction pressure healthy.</li>
+    <li><strong>Start.</strong> Issue start pulse; run feedback expected within 5 s, else start-fail alarm and lockout.</li>
+    <li><strong>Open discharge.</strong> Open discharge MOV when running; close minimum-flow valve once flow exceeds minimum + hysteresis.</li>
+    <li><strong>Changeover.</strong> On duty trip or manual request, start standby, ramp discharge, then stop failed pump. Block repeat changeover for a set time to avoid ping-pong.</li>
+    <li><strong>Stop.</strong> Reduce flow, open min-flow valve, stop pump, close discharge; hold positions for the cooldown timer.</li>
+  </ol>
+  <h4>Permissives and trips (baseline values — confirm with process datasheet)</h4>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Pump permissives and trips"><table>
+    <thead><tr><th>Condition</th><th>Type</th><th>Baseline setting</th><th>Action</th></tr></thead>
+    <tbody>
+    <tr><td>No ESD active, no latched trip</td><td>Start permissive</td><td>—</td><td>Block start</td></tr>
+    <tr><td>MCC ready, selector in Remote</td><td>Start permissive</td><td>—</td><td>Block start</td></tr>
+    <tr><td>Suction valve open</td><td>Start permissive</td><td>Limit switch</td><td>Block start</td></tr>
+    <tr><td>Suction pressure above minimum</td><td>Start permissive / trip</td><td>LL 3.0 barg</td><td>Trip pump</td></tr>
+    <tr><td>Sub-cooling margin above minimum</td><td>Start permissive / alarm</td><td>≥ 0.5 bar over vapour pressure</td><td>Alarm; trip if sustained</td></tr>
+    <tr><td>Discharge pressure very high</td><td>Trip</td><td>HH 34 barg</td><td>Trip pump</td></tr>
+    <tr><td>Low flow with pump running</td><td>Trip (delayed)</td><td>&lt; minimum flow for 30 s</td><td>Trip pump, open min-flow</td></tr>
+    <tr><td>Vibration very high</td><td>Trip</td><td>HH 11.2 mm/s</td><td>Trip pump</td></tr>
+    <tr><td>Bearing temperature very high</td><td>Trip</td><td>HH 95 °C</td><td>Trip pump</td></tr>
+    <tr><td>Seal pot level low</td><td>Alarm → trip</td><td>Per vendor datasheet</td><td>Alarm; trip on delay</td></tr>
+    </tbody></table></div>
+  <h3 id="logic-npsh">4.3 NPSH and cavitation protection</h3>
+  <p>LPG is stored at its bubble point, so any suction pressure drop flashes vapour. Monitor the margin, not just pressure:</p>
+  <p><code>Margin (bar) = Suction pressure (abs) − Vapour pressure at suction temperature</code></p>
+  <ul>
+    <li>Compute vapour pressure from TT-1101 using the lab or process-datasheet curve for the actual composition; hold the curve as a lookup table in the PLC.</li>
+    <li>Convert margin to head with fluid density and compare with required NPSH plus project margin.</li>
+    <li>Alarm at margin below the configured limit; trip after a short delay. Show the margin as a bar graph on the pump faceplate.</li>
+    <li>Add a pattern check: rising vibration plus falling discharge pressure with steady suction pressure is a typical cavitation signature — flag it as an advisory.</li>
+  </ul>
+  <h3 id="logic-storage">4.4 Storage level and pressure monitoring</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Storage limits"><table>
+    <thead><tr><th>Variable</th><th>Alarm levels (baseline)</th><th>Notes</th></tr></thead>
+    <tbody>
+    <tr><td>Level (radar LT-2101)</td><td>LL 5 % · L 10 % · H 85 % · HH 90 %</td><td>Independent LSHH to ESD; SCADA shows both sources and flags disagreement &gt; 3 %</td></tr>
+    <tr><td>Vapour pressure (PT-2101)</td><td>H 15 barg · HH 17 barg</td><td>Relief valve set pressure is the hard limit</td></tr>
+    <tr><td>Liquid temperature (TT-2101)</td><td>H 40 °C · HH 45 °C</td><td>Average of multi-point element; exclude bad points</td></tr>
+    <tr><td>Rate of level change</td><td>Alarm on abnormal rise/fall</td><td>Catches leaks and unexpected transfers</td></tr>
+    </tbody></table></div>
+  <p>Convert level to volume and mass using the strapping table and density; display available ullage and time-to-HH at current inflow.</p>
+  <h3 id="logic-gas">4.5 H2S and LEL gas monitoring</h3>
+  <ul>
+    <li>Display each detector value, status (normal, fault, inhibit, calibration) and the F&amp;G voting result (for example 2oo3) — do not recompute voting in SCADA.</li>
+    <li>Typical thresholds: LEL alarm 20 % and high-high 40 %; H2S alarm and high per client HSE. Use the F&amp;G philosophy as the authority.</li>
+    <li>Gas alarms are Critical priority with audible distinct tone; detector faults are Diagnostic.</li>
+    <li>Show a plan-view map with detector locations and wind direction when available.</li>
+  </ul>
+  <h3 id="logic-esd">4.6 ESD hardwired vs SCADA soft interlock</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Hardwired versus soft interlocks"><table>
+    <thead><tr><th>Function</th><th>Layer</th><th>SCADA role</th><th>Verified by</th></tr></thead>
+    <tbody>
+    <tr><td>Tank high-high level shutdown</td><td>Hardwired ESD</td><td>Display, first-out, log</td><td>SIS loop test + HMI status</td></tr>
+    <tr><td>Gas HH shutdown and deluge</td><td>F&amp;G + ESD</td><td>Display, log</td><td>Cause &amp; effect test</td></tr>
+    <tr><td>Pump low suction pressure trip</td><td>PLC (and SIS if specified)</td><td>Display setpoints, status</td><td>Simulation and field test</td></tr>
+    <tr><td>Pump auto changeover</td><td>PLC / SCADA soft logic</td><td>Mode selection, inhibit</td><td>Functional test</td></tr>
+    <tr><td>Operator start permissive prompts</td><td>SCADA soft interlock</td><td>Guidance only — PLC enforces</td><td>Functional test</td></tr>
+    </tbody></table></div>
+  <div class="callout alarm"><svg class="icon"><use href="#i-trip"/></svg><div><p><strong>Rule:</strong> SCADA must never be the only protection for a hazardous event, and a SCADA command must never override a hardwired trip. Any SIS bypass needs a keyswitch or approved override, a SCADA indication, a Critical alarm, a time limit and an event-log entry.</p></div></div>
+  <h4>Verification procedure</h4>
+  <ol>
+    <li>List every ESD/F&amp;G output with its hardwired input in the cause &amp; effect matrix.</li>
+    <li>Trigger each cause from the SIS side (simulation at FAT, field device at SAT).</li>
+    <li>Confirm effect (valve closes, pump stops) <em>before</em> checking SCADA indication.</li>
+    <li>Confirm SCADA status bit, first-out, time stamp and operator message all match the matrix.</li>
+    <li>Try to defeat the action from SCADA; confirm it is rejected.</li>
+  </ol>
+  <nav class="view-nav" aria-label="Section navigation"><a class="btn" href="#/io">← 03 I/O</a><a class="btn btn-primary" href="#/hmi">05 HMI →</a></nav>
+</section>
+
+<!-- ============ 05 HMI ============ -->
+<section class="view" id="view-hmi" data-title="05 HMI engineering" aria-labelledby="h-hmi">
+  <header class="view-head"><span class="eyebrow">Section 05 of 08</span><h2 id="h-hmi">HMI screen engineering (ISA-101)</h2><p>Quiet screens that make abnormal situations obvious. Grey by default; colour only means something is wrong or changing.</p></header>
+  <h3 id="hmi-levels">5.1 Four-level display hierarchy</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Display hierarchy"><table>
+    <thead><tr><th>Level</th><th>Screen</th><th>Content</th></tr></thead>
+    <tbody>
+    <tr><td class="mono">L1</td><td>Plant overview</td><td>Whole LPG facility on one screen: tanks, pumps, export flow, alarm summary, key KPIs, ESD/F&amp;G status banner</td></tr>
+    <tr><td class="mono">L2</td><td>Pumping skid &amp; manifold control</td><td>P&amp;ID-style process view, valve line-up, pump status, header pressures, min-flow loop, tank selection</td></tr>
+    <tr><td class="mono">L3</td><td>Equipment faceplates &amp; interlock diagnostics</td><td>PV/SP/OUT, mode, command buttons, permissive and trip list with first-out, maintenance override</td></tr>
+    <tr><td class="mono">L4</td><td>Trends &amp; system health</td><td>Process trends, alarm lists, communication status, server/PLC/network health, historian state</td></tr>
+    </tbody></table></div>
+  <h3 id="hmi-rules">5.2 Graphics rules</h3>
+  <ul>
+    <li><strong>Grey base.</strong> Equipment and pipes in low-contrast greys; no 3-D, gradients or decorative animation.</li>
+    <li><strong>Colour is semantic.</strong> Red, yellow, magenta only for alarm and trip states; cyan/blue for operator-selected or in-transit; green only where the client standard demands.</li>
+    <li><strong>Never colour alone.</strong> Every alarm state also uses a shape, a priority number and text.</li>
+    <li><strong>Numbers with context.</strong> Value, unit and a bar with alarm limit marks; show quality flag when not good.</li>
+    <li><strong>Navigation.</strong> Any faceplate within three actions; persistent top banner with alarms and ESD state; consistent location of back/home.</li>
+    <li><strong>Consistency.</strong> One object library; same pump symbol, same colour meaning everywhere.</li>
+  </ul>
+  <h3 id="hmi-colours">5.3 Semantic state colours</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="State indicators"><table>
+    <thead><tr><th>State</th><th>Indicator</th><th>Redundant cue</th></tr></thead>
+    <tbody>
+    <tr><td>Normal</td><td><span class="badge badge-ok"><svg class="icon icon-sm"><use href="#i-ok"/></svg>Normal</span></td><td>No symbol overlay</td></tr>
+    <tr><td>Caution / Medium–Low alarm</td><td><span class="badge badge-caution"><svg class="icon icon-sm"><use href="#i-warn"/></svg>Caution</span></td><td>Triangle with priority number</td></tr>
+    <tr><td>High / Critical alarm</td><td><span class="badge badge-alarm"><svg class="icon icon-sm"><use href="#i-alarm"/></svg>Alarm</span></td><td>Circle or diamond with priority number, flashing until acknowledged</td></tr>
+    <tr><td>Trip / ESD active</td><td><span class="badge badge-trip"><svg class="icon icon-sm"><use href="#i-trip"/></svg>Trip / ESD</span></td><td>Octagon, banner text, first-out marker</td></tr>
+    <tr><td>Bad quality</td><td><span class="badge badge-diag">Bad quality</span></td><td>Hatch pattern, dashed value</td></tr>
+    </tbody></table></div>
+  <h3 id="hmi-faceplate">5.4 Faceplate anatomy</h3>
+  <ol>
+    <li>Header: tag, description, mode, alarm state.</li>
+    <li>Process data: PV, SP, OUT with bars and units.</li>
+    <li>Commands: start/stop or open/close, with confirmation for hazardous actions and visible disabled reason.</li>
+    <li>Interlocks tab: every permissive/trip as a lit row with the failing one first.</li>
+    <li>Maintenance tab: out-of-service, simulate, alarm inhibit — role-restricted and logged.</li>
+  </ol>
+  <h3 id="hmi-accept">5.5 HMI review gates</h3>
+  <ul>
+    <li>Style guide signed before building screens.</li>
+    <li>Operator walkthrough of L1–L3 mock-ups with recorded comments.</li>
+    <li>Colour use audit: no colour present in the normal state other than approved ones.</li>
+    <li>Readability check at operator distance and under control-room lighting.</li>
+  </ul>
+  <nav class="view-nav" aria-label="Section navigation"><a class="btn" href="#/logic">← 04 Logic</a><a class="btn btn-primary" href="#/alarms">06 Alarms →</a></nav>
+</section>
+
+<!-- ============ 06 ALARMS ============ -->
+<section class="view" id="view-alarms" data-title="06 Alarm management" aria-labelledby="h-alarms">
+  <header class="view-head"><span class="eyebrow">Section 06 of 08</span><h2 id="h-alarms">Alarm management &amp; rationalization (ISA-18.2)</h2><p>An alarm exists only if it needs an operator action, within a known time, to avoid a defined consequence.</p></header>
+  <h3 id="alarm-pri">6.1 Priority tiers</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Alarm priorities"><table>
+    <thead><tr><th>Priority</th><th>Meaning</th><th>Response</th><th>Target share</th></tr></thead>
+    <tbody>
+    <tr><td><span class="badge badge-trip">Critical</span></td><td>Imminent safety, environmental or major asset consequence</td><td>Immediate</td><td>≈ 1–5 %</td></tr>
+    <tr><td><span class="badge badge-alarm">High</span></td><td>Serious consequence if no action</td><td>&lt; 5 min</td><td>≈ 5–15 %</td></tr>
+    <tr><td><span class="badge badge-caution">Medium</span></td><td>Operational impact, production loss risk</td><td>&lt; 15 min</td><td>≈ 15–30 %</td></tr>
+    <tr><td><span class="badge badge-info">Low</span></td><td>Minor impact, awareness</td><td>&lt; 30 min</td><td>≈ remainder</td></tr>
+    <tr><td><span class="badge badge-diag">Diagnostic</span></td><td>Instrument or system health; for maintenance</td><td>Maintenance planning</td><td>Separate list</td></tr>
+    </tbody></table></div>
+  <h3 id="alarm-kpi">6.2 System performance targets</h3>
+  <ul>
+    <li>Average ≈ 1 alarm per operator per 10 minutes is manageable; sustained 2 or more per 10 minutes is a concern.</li>
+    <li>A flood is more than 10 alarms in 10 minutes. Target flood time below 1 % of operating time.</li>
+    <li>Top 5 alarms should not exceed about 20 % of the total; no chattering or stale alarms standing for long periods.</li>
+  </ul>
+  <h3 id="alarm-limits">6.3 Deadbands and delays (starting values)</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Deadbands and delays"><table>
+    <thead><tr><th>Signal</th><th>Deadband</th><th>On-delay</th><th>Off-delay</th></tr></thead>
+    <tbody>
+    <tr><td>Pressure</td><td>1–2 % of span</td><td>2–5 s</td><td>2–5 s</td></tr>
+    <tr><td>Temperature</td><td>1–2 % of span</td><td>10–30 s</td><td>10 s</td></tr>
+    <tr><td>Level</td><td>1–2 % of span</td><td>5–10 s</td><td>5 s</td></tr>
+    <tr><td>Flow</td><td>2–3 % of span</td><td>10–30 s</td><td>10 s</td></tr>
+    <tr><td>Vibration</td><td>3–5 % of span</td><td>5–10 s</td><td>10 s</td></tr>
+    <tr><td>Gas (LEL, H2S)</td><td>2 %</td><td>0–3 s</td><td>Latched until acknowledged</td></tr>
+    <tr><td>Status (DI)</td><td>—</td><td>1–3 s</td><td>1 s</td></tr>
+    </tbody></table></div>
+  <h3 id="alarm-rational">6.4 Rationalization procedure</h3>
+  <ol class="steps">
+    <li><strong>Collect</strong> every candidate alarm from P&amp;IDs, cause &amp; effect, vendor data and HAZOP actions.</li>
+    <li><strong>Challenge.</strong> Remove alarms with no operator action; convert notifications into status or events.</li>
+    <li><strong>Document</strong> consequence, expected action, time to respond and cause.</li>
+    <li><strong>Assign priority</strong> from the consequence/time matrix in the philosophy.</li>
+    <li><strong>Set limits</strong> with process engineers; apply deadband and delay from 6.3.</li>
+    <li><strong>Enter the master alarm database:</strong> tag, limit, priority, class, area, message text, action, owner, approval date.</li>
+    <li><strong>Approve</strong> with operations and safety sign-off; changes after this go through MOC.</li>
+  </ol>
+  <h3 id="alarm-shelve">6.5 Shelving, suppression and flood prevention</h3>
+  <ul>
+    <li><strong>Shelving</strong> (operator, temporary): requires reason, limited duration (for example up to 8 h) with automatic return, logged; not allowed for Critical or ESD alarms.</li>
+    <li><strong>State-based suppression</strong> (design): suppress pump alarms when the pump is stopped by design; suppress process alarms when the source instrument has bad quality.</li>
+    <li><strong>Out-of-service</strong> (maintenance): authorised role with work-order reference; shown on the alarm summary.</li>
+    <li><strong>First-out grouping</strong> for trips so the root cause is visible and consequential alarms are collapsed.</li>
+    <li><strong>Chattering filter:</strong> a point alarming more than 3 times in 60 s is flagged and automatically shelved with a notification, then reported for engineering review.</li>
+    <li><strong>Repeat monitoring:</strong> monthly report of top frequent, stale and chattering alarms with action tracking.</li>
+  </ul>
+  <nav class="view-nav" aria-label="Section navigation"><a class="btn" href="#/hmi">← 05 HMI</a><a class="btn btn-primary" href="#/historian">07 Historian →</a></nav>
+</section>
+
+<!-- ============ 07 HISTORIAN ============ -->
+<section class="view" id="view-historian" data-title="07 Historian &amp; reports" aria-labelledby="h-historian">
+  <header class="view-head"><span class="eyebrow">Section 07 of 08</span><h2 id="h-historian">Historian, trending &amp; operational reporting</h2><p>Record enough to reconstruct any event, not so much that nobody can find it.</p></header>
+  <h3 id="hist-classes">7.1 Archive classes</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Archive classes"><table>
+    <thead><tr><th>Tag class</th><th>Scan</th><th>Compression</th><th>Max interval</th></tr></thead>
+    <tbody>
+    <tr><td>Process AI (pressure, level, temperature)</td><td>1 s</td><td>Deadband 0.5 % of span (swinging door)</td><td>60 s</td></tr>
+    <tr><td>Flow and density</td><td>1 s</td><td>Deadband 0.25 % of span</td><td>30 s</td></tr>
+    <tr><td>Vibration and current</td><td>1 s</td><td>Deadband 1 % of span</td><td>30 s</td></tr>
+    <tr><td>Status DI and mode</td><td>On change</td><td>None</td><td>Hourly snapshot</td></tr>
+    <tr><td>Setpoints and outputs</td><td>On change</td><td>None</td><td>Hourly snapshot</td></tr>
+    <tr><td>Totalizers and run hours</td><td>1 min</td><td>None</td><td>—</td></tr>
+    <tr><td>Alarms, events, operator actions</td><td>Event driven</td><td>None</td><td>—</td></tr>
+    </tbody></table></div>
+  <p><strong>Retention baseline:</strong> full resolution 90 days online; 1-minute aggregates 2 years; hourly aggregates 10 years or per client records policy. Back up archives to external storage on a schedule and test restore.</p>
+  <h3 id="hist-runhours">7.2 Pump run-hour counters</h3>
+  <ul>
+    <li>Count in the PLC while run feedback is true and no fault; store in retentive memory so restarts do not lose hours.</li>
+    <li>Use a 32-bit counter in seconds or 0.1 h units; SCADA converts and displays hours.</li>
+    <li>Detect rollover and resets: log any decrease as an event.</li>
+    <li>Generate maintenance-due alarms (Low) at configured intervals from the vendor manual.</li>
+  </ul>
+  <h3 id="hist-totals">7.3 Custody and transfer totalizers</h3>
+  <ul>
+    <li>The flow computer is the legal master; SCADA displays and archives its totals and never writes to them.</li>
+    <li>Read 32-bit totals atomically and check the batch-start/end counter to avoid torn reads.</li>
+    <li>Reconcile batch totals against tank level change and report variance with the tolerance specified by the client.</li>
+    <li>Reset only by authorised role, via the flow computer, with the event logged.</li>
+  </ul>
+  <h3 id="hist-reports">7.4 Shift and daily reports</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Report contents"><table>
+    <thead><tr><th>Report</th><th>Contents</th><th>Trigger</th></tr></thead>
+    <tbody>
+    <tr><td>Shift report</td><td>Inventory per tank, mass transferred, pump run hours, alarm counts by priority, ESD/F&amp;G events, operator notes</td><td>Shift end</td></tr>
+    <tr><td>Daily operations</td><td>Shift totals, min/max/avg of key variables, transfers by batch</td><td>00:00 local</td></tr>
+    <tr><td>Alarm performance</td><td>Alarm rate, top 10, chattering, shelved, flood periods</td><td>Weekly / monthly</td></tr>
+    <tr><td>Equipment health</td><td>Run hours, starts, vibration trends, comms availability</td><td>Monthly</td></tr>
+    </tbody></table></div>
+  <h3 id="hist-audit">7.5 Event and audit trail</h3>
+  <ul>
+    <li>Log: logins and failures, operator commands, setpoint and mode changes, acknowledgements, shelving, bypass and override use, configuration changes, communication loss.</li>
+    <li>Each record has a user, node, old/new value, reason when required and a synchronised timestamp.</li>
+    <li>Sequence-of-events data comes from controller timestamps with 1–10 ms resolution; SCADA node time is accurate to about 1 s.</li>
+    <li>Audit records are write-once for operators, retained per client policy, and exportable.</li>
+  </ul>
+  <nav class="view-nav" aria-label="Section navigation"><a class="btn" href="#/alarms">← 06 Alarms</a><a class="btn btn-primary" href="#/testing">08 Testing →</a></nav>
+</section>
+
+<!-- ============ 08 TESTING ============ -->
+<section class="view" id="view-testing" data-title="08 Testing, commissioning &amp; handover" aria-labelledby="h-testing">
+  <header class="view-head"><span class="eyebrow">Section 08 of 08</span><h2 id="h-testing">Testing, commissioning &amp; handover (FAT / IFAT / SAT)</h2><p>Test what you will operate, in the order it will fail. Record every result.</p></header>
+  <h3 id="test-stages">8.1 Test stages</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Test stages"><table>
+    <thead><tr><th>Stage</th><th>Where</th><th>I/O</th><th>Objective</th></tr></thead>
+    <tbody>
+    <tr><td class="mono">FAT</td><td>Integration facility</td><td>Simulated</td><td>Prove software, graphics, alarms, redundancy and C&amp;E before shipping</td></tr>
+    <tr><td class="mono">IFAT</td><td>Site, equipment arrival</td><td>Partial / simulated</td><td>Re-establish system on site; verify interfaces and comms to third-party systems</td></tr>
+    <tr><td class="mono">SAT</td><td>Site, plant ready</td><td>Live field</td><td>Prove complete loops, actions and performance with real equipment</td></tr>
+    </tbody></table></div>
+  <h3 id="test-loop">8.2 Point-to-point loop check</h3>
+  <ol class="steps">
+    <li><strong>Prepare.</strong> Instrument and SCADA engineer on radio; approved I/O list and loop folder; permit to work in place; ESD and trips safely inhibited per procedure.</li>
+    <li><strong>Verify identity.</strong> Confirm tag, location and range on the instrument nameplate/HART against the I/O list.</li>
+    <li><strong>Inject AI.</strong> Apply 0, 25, 50, 75, 100 % (4, 8, 12, 16, 20 mA) and back down; record PLC counts and HMI value.</li>
+    <li><strong>Accept.</strong> HMI value within ±0.5 % of span of the expected value (or the project tolerance); units and decimals match.</li>
+    <li><strong>Fault range.</strong> Inject 3.0 mA and 21.5 mA; confirm fault bit, bad quality, Diagnostic alarm.</li>
+    <li><strong>Alarms.</strong> Drive each limit up and down; confirm priority, text, deadband and delay.</li>
+    <li><strong>DI/DO and valves.</strong> Toggle each contact; confirm state text. Command each output; confirm field action and feedback, then stroke time.</li>
+    <li><strong>Sign.</strong> Both engineers sign the loop sheet; update the as-built I/O list.</li>
+  </ol>
+  <p>Use the injection table in <a href="#/tools">4–20 mA tools</a> to print the expected engineering values for each step.</p>
+  <h3 id="test-sim">8.3 PLC-to-SCADA simulation (FAT)</h3>
+  <ul>
+    <li>Use a PLC simulator or forced inputs to drive every AI across range and every DI state.</li>
+    <li>Run scripted scenarios: normal start/stop, changeover, low suction trip, high level approach, gas alarm, ESD, comms loss.</li>
+    <li>Compare PLC register, OPC value and HMI value for each tag; export to the test report automatically where possible.</li>
+  </ul>
+  <h3 id="test-ce">8.4 Cause &amp; effect verification</h3>
+  <ol>
+    <li>Take the signed C&amp;E matrix; one row per cause.</li>
+    <li>Trigger the cause; observe the effect in the safety system first.</li>
+    <li>Check SCADA: status, first-out marker, alarm priority and text, event log entry, time stamp.</li>
+    <li>Reset using the approved procedure; verify the system returns to ready only when conditions clear.</li>
+  </ol>
+  <h3 id="test-redundancy">8.5 Failover and redundancy tests</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Redundancy tests"><table>
+    <thead><tr><th>Test</th><th>Method</th><th>Pass criterion</th></tr></thead>
+    <tbody>
+    <tr><td>SCADA server failover</td><td>Power off primary server</td><td>Standby takes over ≤ 30 s; no loss of alarms or history; HMIs reconnect</td></tr>
+    <tr><td>Network ring break</td><td>Unplug ring link under load</td><td>Recovery within design time; no PLC comms loss alarms beyond tolerance</td></tr>
+    <tr><td>PLC CPU switchover</td><td>Fail primary CPU</td><td>Bumpless; outputs held; diagnostic alarm raised</td></tr>
+    <tr><td>HMI loss</td><td>Power off one HMI</td><td>Remaining HMI has full control; no state lost</td></tr>
+    <tr><td>Historian outage</td><td>Stop historian service</td><td>Store-and-forward fills gap after restart</td></tr>
+    <tr><td>Power loss</td><td>Remove mains to UPS</td><td>On-battery alarm; graceful operation for rated time; clean restart</td></tr>
+    <tr><td>Time source loss</td><td>Disconnect NTP master</td><td>Alarm; nodes stay within drift limit</td></tr>
+    </tbody></table></div>
+  <h3 id="test-punch">8.6 Punchlist closure</h3>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Punchlist categories"><table>
+    <thead><tr><th>Category</th><th>Definition</th><th>Closure</th></tr></thead>
+    <tbody>
+    <tr><td class="mono">A</td><td>Affects safety or ability to start up</td><td>Before acceptance of the test stage</td></tr>
+    <tr><td class="mono">B</td><td>Affects operation but workaround exists</td><td>Before handover, with agreed date</td></tr>
+    <tr><td class="mono">C</td><td>Cosmetic or documentation</td><td>Before final acceptance</td></tr>
+    </tbody></table></div>
+  <p>Log each item with ID, tag, description, owner, date, retest evidence. Re-test the affected function and everything that depends on it.</p>
+  <h3 id="test-handover">8.7 As-built handover package</h3>
+  <ul>
+    <li>As-built FDS, I/O list, register map, network diagrams and cause &amp; effect.</li>
+    <li>Master alarm database and HMI style guide at as-built revisions.</li>
+    <li>Full software backups (SCADA, PLC, historian, switch configs) and recovery media with checksums.</li>
+    <li>Licences, user accounts, sealed administrator credentials and key contacts.</li>
+    <li>FAT/IFAT/SAT records, closed punchlist, training records, spares list and warranty terms.</li>
+  </ul>
+  <div class="callout info"><svg class="icon"><use href="#i-check"/></svg><div><p>Track all of the above in the <a href="#/checklists">interactive FAT / SAT checklists</a>.</p></div></div>
+  <nav class="view-nav" aria-label="Section navigation"><a class="btn" href="#/historian">← 07 Historian</a><a class="btn btn-primary" href="#/checklists">Checklists →</a></nav>
+</section>
+
+<!-- ============ CHECKLISTS ============ -->
+<section class="view" id="view-checklists" data-title="Checklists" aria-labelledby="h-checklists">
+  <header class="view-head"><span class="eyebrow">Field tool</span><h2 id="h-checklists">SCADA phase &amp; FAT / SAT checklists</h2><p>Progress and notes are saved on this device. Export a JSON backup before clearing browser data or changing device.</p></header>
+  <div class="card no-print">
+    <div class="meta-row"><strong id="ckOverallLabel">Overall completion</strong><span class="pct" id="ckOverallPct">0%</span></div>
+    <div class="progress progress-lg" role="progressbar" aria-labelledby="ckOverallLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ckOverallWrap"><span id="ckOverallBar"></span></div>
+    <p class="caption" id="ckOverallText" style="margin:var(--sp-2) 0 0"></p>
+  </div>
+  <div class="toolbar no-print">
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="Filter tasks by status">
+        <label><input type="radio" name="ckFilter" value="all" checked><span>All</span></label>
+        <label><input type="radio" name="ckFilter" value="pending"><span>Pending</span></label>
+        <label><input type="radio" name="ckFilter" value="done"><span>Completed</span></label>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn" id="ckExport"><svg class="icon icon-sm"><use href="#i-download"/></svg>Export JSON</button>
+      <button type="button" class="btn" id="ckImportBtn"><svg class="icon icon-sm"><use href="#i-upload"/></svg>Import JSON</button>
+      <input type="file" id="ckImport" accept="application/json,.json" hidden>
+      <button type="button" class="btn" id="ckPrint"><svg class="icon icon-sm"><use href="#i-print"/></svg>Print checklist</button>
+      <button type="button" class="btn btn-primary" id="ckSignoff"><svg class="icon icon-sm"><use href="#i-print"/></svg>Sign-off report</button>
+      <button type="button" class="btn btn-danger" id="ckReset"><svg class="icon icon-sm"><use href="#i-trash"/></svg>Reset</button>
+    </div>
+    <div class="btn-row"><button type="button" class="toggle" data-wake-toggle aria-pressed="false"><span class="knob" aria-hidden="true"></span><span>Keep screen awake</span><span class="state" data-wake-state>OFF</span></button></div>
+    <div id="ckError" class="callout alarm" role="alert" hidden><svg class="icon"><use href="#i-warn"/></svg><div><p id="ckErrorText"></p></div></div>
+  </div>
+  <div id="ckList" aria-live="polite"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+  <div class="empty" id="ckEmpty" hidden><svg class="icon"><use href="#i-check"/></svg><strong id="ckEmptyTitle">No tasks match this filter</strong><p id="ckEmptyText"></p><button type="button" class="btn" id="ckShowAll">Show all tasks</button></div>
+</section>
+
+<!-- ============ TAGS ============ -->
+<section class="view" id="view-tags" data-title="I/O tag &amp; alarm matrix" aria-labelledby="h-tags">
+  <header class="view-head"><span class="eyebrow">Field tool</span><h2 id="h-tags">I/O tag &amp; alarm reference matrix</h2><p>Baseline tag set with ranges, alarm limits and Modbus addresses. Replace with the approved I/O list at design freeze.</p></header>
+  <div class="callout caution"><svg class="icon"><use href="#i-warn"/></svg><div><p>Illustrative baseline. Addresses are assigned sequentially by signal type using the convention in Section 03.</p></div></div>
+  <div class="card no-print">
+    <div class="field"><label for="tagQ">Search tags, descriptions, limits</label><input class="search-input" id="tagQ" type="search" inputmode="search" placeholder="e.g. PT-1101, suction, 30011, HH" autocomplete="off" enterkeyhint="search"></div>
+    <div class="field"><span class="label" id="subLabel">Subsystem</span>
+      <div class="seg" role="radiogroup" aria-labelledby="subLabel">
+        <label><input type="radio" name="tagSub" value="all" checked><span>All</span></label>
+        <label><input type="radio" name="tagSub" value="Pumps"><span>Pumps</span></label>
+        <label><input type="radio" name="tagSub" value="Tanks"><span>Tanks</span></label>
+        <label><input type="radio" name="tagSub" value="Metering"><span>Metering</span></label>
+        <label><input type="radio" name="tagSub" value="Safety/F&amp;G"><span>Safety/F&amp;G</span></label>
+        <label><input type="radio" name="tagSub" value="Comms"><span>Comms</span></label>
+      </div></div>
+    <div class="field"><span class="label" id="typeLabel">Signal type</span>
+      <div class="seg" role="radiogroup" aria-labelledby="typeLabel">
+        <label><input type="radio" name="tagType" value="all" checked><span>All</span></label>
+        <label><input type="radio" name="tagType" value="AI"><span>AI</span></label>
+        <label><input type="radio" name="tagType" value="AO"><span>AO</span></label>
+        <label><input type="radio" name="tagType" value="DI"><span>DI</span></label>
+        <label><input type="radio" name="tagType" value="DO"><span>DO</span></label>
+      </div></div>
+    <div class="btn-row"><button type="button" class="btn" id="tagCsv"><svg class="icon icon-sm"><use href="#i-download"/></svg>Export CSV</button><button type="button" class="btn" id="tagClear">Clear filters</button></div>
+  </div>
+  <p class="caption" id="tagCount" role="status" aria-live="polite">Loading tags…</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="I/O tag and alarm matrix" id="tagWrap">
+    <table class="tags-table">
+      <thead><tr><th>Tag</th><th>Description</th><th>Subsystem</th><th>Type</th><th>Range / state</th><th>Alarm / interlock</th><th>Priority</th><th>Modbus</th></tr></thead>
+      <tbody id="tagBody"></tbody>
+    </table>
+  </div>
+  <div class="empty" id="tagEmpty" hidden><svg class="icon"><use href="#i-search"/></svg><strong>No tags match</strong><p>Try fewer words, or clear the subsystem and signal-type filters.</p><button type="button" class="btn" id="tagReset">Clear filters</button></div>
+</section>
+
+<!-- ============ TOOLS ============ -->
+<section class="view" id="view-tools" data-title="4–20 mA &amp; Modbus tools" aria-labelledby="h-tools">
+  <header class="view-head"><span class="eyebrow">Field tool</span><h2 id="h-tools">4–20 mA scaling &amp; Modbus quick reference</h2><p>Calculations run on this device; nothing is sent anywhere.</p></header>
+  <nav aria-label="On this page" class="chips"><a class="btn" href="#/tools/t-scaler">4–20 mA</a><a class="btn" href="#/tools/t-modbus">Modbus reference</a><a class="btn" href="#/tools/t-bits">Bit mask</a><a class="btn" href="#/tools/t-float">Float decoder</a></nav>
+
+  <div class="card"><h3>Keep screen awake</h3><p>Stops the display from sleeping during live FAT/SAT loop checks. Turn it off when you finish to save battery.</p><button type="button" class="toggle" data-wake-toggle aria-pressed="false"><span class="knob" aria-hidden="true"></span><span>Keep screen awake</span><span class="state" data-wake-state>OFF</span></button><p class="caption" data-wake-hint style="margin:var(--sp-2) 0 0"></p></div>
+
+  <div class="card" id="t-scaler">
+    <h3>4–20 mA engineering scaling calculator</h3>
+    <form id="maForm" novalidate>
+      <div class="form-grid">
+        <div class="field"><label for="ma-preset">Preset transmitter</label>
+          <select id="ma-preset">
+            <option value="">Custom range</option>
+            <option value="0|25|barg">PT-1101 suction pressure · 0–25 barg</option>
+            <option value="0|40|barg">PT-1102 discharge pressure · 0–40 barg</option>
+            <option value="-20|80|°C">TT-1101 temperature · −20–80 °C</option>
+            <option value="0|17500|mm">LT-2101 radar level · 0–17500 mm</option>
+            <option value="0|60|t/h">FT-3101 mass flow · 0–60 t/h</option>
+            <option value="400|650|kg/m³">DT-3101 density · 400–650 kg/m³</option>
+            <option value="0|100|%LEL">AT-4101 LEL · 0–100 %LEL</option>
+          </select></div>
+        <div class="field"><label for="ma-unit">Engineering unit</label><input id="ma-unit" type="text" value="barg" maxlength="12" autocomplete="off"></div>
+        <div class="field"><label for="ma-lrv">Lower range value (LRV)</label><input id="ma-lrv" class="mono" type="text" inputmode="decimal" value="0" autocomplete="off"></div>
+        <div class="field"><label for="ma-urv">Upper range value (URV)</label><input id="ma-urv" class="mono" type="text" inputmode="decimal" value="25" autocomplete="off"></div>
+      </div>
+      <div id="ma-range-err" class="field-error" role="alert" hidden></div>
+      <hr>
+      <p class="field-hint">Edit any one value below; the others update.</p>
+      <div class="form-grid">
+        <div class="field"><label for="ma-ma">Current (mA)</label><input id="ma-ma" class="mono" type="text" inputmode="decimal" value="12" autocomplete="off"><div class="field-error" id="ma-ma-err" role="alert" hidden></div></div>
+        <div class="field"><label for="ma-pct">Percent of span (%)</label><input id="ma-pct" class="mono" type="text" inputmode="decimal" value="50" autocomplete="off"><div class="field-error" id="ma-pct-err" role="alert" hidden></div></div>
+        <div class="field"><label for="ma-eu">Engineering value (<span id="ma-eu-unit">barg</span>)</label><input id="ma-eu" class="mono" type="text" inputmode="decimal" value="12.5" autocomplete="off"><div class="field-error" id="ma-eu-err" role="alert" hidden></div></div>
+      </div>
+    </form>
+    <div class="status-line status-ok" id="ma-status" role="status"><svg class="icon"><use href="#i-ok"/></svg><span>Normal — in measuring range</span></div>
+    <dl class="kv" style="margin-top:var(--sp-4)">
+      <div><dt>PLC counts</dt><dd class="mono" id="ma-counts">13824 (0–27648 nominal)</dd></div>
+      <div><dt>Across 250 Ω</dt><dd class="mono" id="ma-volts">3.000 V</dd></div>
+    </dl>
+    <h4>Loop-check injection table</h4>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Loop check injection table"><table>
+      <thead><tr><th>% span</th><th>mA</th><th id="ma-th-eu">Value</th></tr></thead>
+      <tbody id="ma-table"></tbody></table></div>
+    <div class="callout info"><svg class="icon"><use href="#i-info"/></svg><div><p>Fault detection follows NAMUR NE43: below 3.6 mA or above 21 mA is a fault. 3.6–3.8 mA and 20.5–21 mA are saturated (under/over-range) with uncertain quality.</p></div></div>
+  </div>
+
+  <div class="card" id="t-modbus">
+    <h3>Modbus register quick reference</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Function codes"><table>
+      <caption>Function codes</caption>
+      <thead><tr><th>FC</th><th>Name</th><th>Area</th><th>Typical use</th></tr></thead>
+      <tbody>
+      <tr><td class="mono">01</td><td>Read Coils</td><td>0x</td><td>Read DO command state</td></tr>
+      <tr><td class="mono">02</td><td>Read Discrete Inputs</td><td>1x</td><td>Read DI status</td></tr>
+      <tr><td class="mono">03</td><td>Read Holding Registers</td><td>4x</td><td>Read setpoints, AO</td></tr>
+      <tr><td class="mono">04</td><td>Read Input Registers</td><td>3x</td><td>Read AI values, totals</td></tr>
+      <tr><td class="mono">05</td><td>Write Single Coil</td><td>0x</td><td>Command pulse (0xFF00 = ON)</td></tr>
+      <tr><td class="mono">06</td><td>Write Single Register</td><td>4x</td><td>Write 16-bit value</td></tr>
+      <tr><td class="mono">15 (0x0F)</td><td>Write Multiple Coils</td><td>0x</td><td>Block commands</td></tr>
+      <tr><td class="mono">16 (0x10)</td><td>Write Multiple Registers</td><td>4x</td><td>Write float32 setpoints</td></tr>
+      </tbody></table></div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Address and exception codes"><table>
+      <caption>Addressing and exceptions</caption>
+      <thead><tr><th>Item</th><th>Detail</th></tr></thead>
+      <tbody>
+      <tr><td>Address offset</td><td>Reference 40001 = protocol address 0. Always state whether a document uses 0- or 1-based addressing.</td></tr>
+      <tr><td>Float32 word order</td><td>ABCD (big-endian), CDAB (word swapped), BADC, DCBA — confirm with the device manual and test with a known value.</td></tr>
+      <tr><td>Exception 01</td><td>Illegal function</td></tr>
+      <tr><td>Exception 02</td><td>Illegal data address — check offset and block range</td></tr>
+      <tr><td>Exception 03</td><td>Illegal data value — check count or value limits</td></tr>
+      <tr><td>Exception 04</td><td>Slave device failure</td></tr>
+      <tr><td>Exception 06</td><td>Slave busy — retry with back-off</td></tr>
+      <tr><td>Timeouts</td><td>TCP: 1–3 s, 3 retries, then comms-fail flag. RTU: set from baud rate and frame length, inter-frame gap 3.5 characters.</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="card" id="t-bits">
+    <h3>16-bit status word and bit-mask tool</h3>
+    <div class="field"><label for="bt-val">Register value (decimal, 0x hex or 0b binary)</label><input id="bt-val" class="mono" type="text" inputmode="text" value="0x0009" autocomplete="off" spellcheck="false"><div class="field-error" id="bt-err" role="alert" hidden></div></div>
+    <p class="field-hint">Tap bits to toggle. Labels follow the project status-word convention (adjust to the approved register map).</p>
+    <div class="bits" id="bt-bits" role="group" aria-label="Bits 15 to 0"></div>
+    <dl class="kv"><div><dt>Decimal</dt><dd class="mono" id="bt-dec"></dd></div><div><dt>Hex</dt><dd class="mono" id="bt-hex"></dd></div><div><dt>Binary</dt><dd class="mono" id="bt-bin"></dd></div><div><dt>Set bits</dt><dd id="bt-set"></dd></div></dl>
+    <h4>AND / OR / XOR with mask</h4>
+    <div class="form-grid">
+      <div class="field"><label for="mk-val">Value</label><input id="mk-val" class="mono" type="text" value="0x00A5" autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label for="mk-mask">Mask</label><input id="mk-mask" class="mono" type="text" value="0x00F0" autocomplete="off" spellcheck="false"></div>
+    </div>
+    <div class="field-error" id="mk-err" role="alert" hidden></div>
+    <dl class="kv"><div><dt>Value AND mask</dt><dd class="mono" id="mk-and"></dd></div><div><dt>Value OR mask</dt><dd class="mono" id="mk-or"></dd></div><div><dt>Value XOR mask</dt><dd class="mono" id="mk-xor"></dd></div><div><dt>(Value AND mask) shifted</dt><dd class="mono" id="mk-shift"></dd></div></dl>
+  </div>
+
+  <div class="card" id="t-float">
+    <h3>Float32 register-pair decoder</h3>
+    <div class="form-grid">
+      <div class="field"><label for="fl-r1">First register (lower address)</label><input id="fl-r1" class="mono" type="text" value="0x41C8" autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label for="fl-r2">Second register</label><input id="fl-r2" class="mono" type="text" value="0x0000" autocomplete="off" spellcheck="false"></div>
+    </div>
+    <div class="field"><label for="fl-order">Word / byte order</label><select id="fl-order"><option value="ABCD">ABCD — big-endian</option><option value="CDAB">CDAB — word swapped</option><option value="BADC">BADC — byte swapped</option><option value="DCBA">DCBA — little-endian</option></select></div>
+    <div class="field-error" id="fl-err" role="alert" hidden></div>
+    <div class="readout"><span class="caption">Decoded value</span><span class="readout-main" id="fl-out">25</span></div>
+    <hr>
+    <div class="field"><label for="fl-val">Encode a value to registers</label><input id="fl-val" class="mono" type="text" inputmode="decimal" value="25" autocomplete="off"></div>
+    <dl class="kv"><div><dt>Registers (order above)</dt><dd class="mono" id="fl-regs"></dd></div></dl>
+  </div>
+  <nav class="view-nav" aria-label="Section navigation"><a class="btn" href="#/tags">← Tag matrix</a><a class="btn btn-primary" href="#/home">Overview →</a></nav>
+</section>
+
+  </main>
+  <footer class="app-footer">
+    <p><strong>2026 LPG Pumping and Monitoring System Working Guide</strong> · Turkmenbasi Refinery · SCADA engineering reference. Baselines are examples; project documents prevail. Data stays on this device.</p>
+    <p><span id="appVersion">v1.1.0</span> · <a href="#/home">Overview</a> · <button type="button" class="btn" id="iosHelpBtn">iPhone / iPad install help</button></p>
+  </footer>
+  </div>
+</div>
+
+<nav class="bottom-nav" aria-label="Primary">
+  <a href="#/home" data-nav="home"><svg class="icon"><use href="#i-home"/></svg><span>Home</span></a>
+  <a href="#/checklists" data-nav="checklists"><svg class="icon"><use href="#i-check"/></svg><span>Checklists</span></a>
+  <a href="#/tags" data-nav="tags"><svg class="icon"><use href="#i-table"/></svg><span>Tags</span></a>
+  <a href="#/tools" data-nav="tools"><svg class="icon"><use href="#i-tools"/></svg><span>Tools</span></a>
+  <button type="button" id="moreBtn" aria-expanded="false" aria-controls="sidebar"><svg class="icon"><use href="#i-more"/></svg><span>Guide</span></button>
+</nav>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+
+<dialog id="paletteDialog" aria-label="Command palette">
+  <div class="pal-field"><svg class="icon" aria-hidden="true"><use href="#i-command"/></svg>
+    <input id="palInput" type="text" role="combobox" aria-expanded="true" aria-controls="palList" aria-autocomplete="list" aria-activedescendant="" aria-label="Command palette: search sections, tags and commands" placeholder="Jump to a section, look up a tag, run a command…" autocomplete="off" spellcheck="false" enterkeyhint="go">
+    <button type="button" class="icon-btn" data-close aria-label="Close command palette"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <p class="visually-hidden" id="palStatus" role="status" aria-live="polite"></p>
+  <ul class="pal-list" id="palList" role="listbox" aria-label="Results"></ul>
+  <div class="pal-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Esc</kbd> close</span></div>
+</dialog>
+<dialog id="inspectDialog" aria-labelledby="inspTitle">
+  <div class="dlg-head"><h2 id="inspTitle">Component</h2><button type="button" class="icon-btn" data-close aria-label="Close inspector"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="dlg-body" id="inspBody"></div>
+  <div class="dlg-foot"><button type="button" class="btn btn-primary" data-close>Done</button></div>
+</dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle">
+  <div class="dlg-head"><h2 id="confirmTitle">Reset all checklist progress?</h2></div>
+  <div class="dlg-body"><p>This clears every tick and note on this device. Export a JSON backup first if you may need it.</p></div>
+  <div class="dlg-foot"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn btn-danger" id="confirmReset">Reset everything</button></div>
+</dialog>
+<dialog id="installDialog" aria-labelledby="installTitle">
+  <div class="dlg-head"><h2 id="installTitle">Install on your device</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="dlg-body">
+    <h3 style="margin-top:0">iPhone and iPad (Safari)</h3>
+    <ol class="steps">
+      <li>Open this page in <strong>Safari</strong>.</li>
+      <li>Tap the <strong>Share</strong> button <svg class="icon icon-sm" aria-hidden="true"><use href="#i-share"/></svg>.</li>
+      <li>Choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+    </ol>
+    <h3>Android and desktop (Chrome, Edge)</h3>
+    <p>Use the browser menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>. Once installed it opens full-screen and works offline.</p>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn btn-primary" data-close>Done</button></div>
+</dialog>
+
+<section id="signoff" aria-hidden="true"></section>
+
+<script src="./js/app.js" defer></script>
+</body>
+</html>
