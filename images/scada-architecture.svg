@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 610" width="960" height="610" role="img" aria-labelledby="netTitle netDesc">
+<style>svg{--d-bg:#eef1f4;--d-panel:#f8fafb;--d-stroke:#6b7a88;--d-text:#1c242b;--d-dim:#4d5a66;--d-acc:#0a6579;--d-lpg:#c25e00;--d-red:#b3261e;--d-pipe:#44525e;--d-bar:#dbe7ec;--d-zone:#8e9ca8;--d-font:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--d-mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){svg{--d-bg:#161b20;--d-panel:#222b33;--d-stroke:#6d7d8b;--d-text:#e3e9ee;--d-dim:#a7b3bd;--d-acc:#4cc3d9;--d-lpg:#f2a04a;--d-red:#ff7b72;--d-pipe:#8796a3;--d-bar:#1f3944;--d-zone:#4a5864;}}
+.d-bg{fill:var(--d-bg)}.d-zone{fill:none;stroke:var(--d-zone);stroke-width:1.5;stroke-dasharray:2 4}
+.d-zlabel{fill:var(--d-dim);font:700 11px var(--d-font);letter-spacing:.06em}
+.d-box{fill:var(--d-panel);stroke:var(--d-stroke);stroke-width:1.5}
+.d-text{fill:var(--d-text);font:600 12.5px var(--d-font)}
+.d-dim{fill:var(--d-dim);font:400 11px var(--d-font)}
+.d-line{stroke:var(--d-stroke);stroke-width:2;fill:none}
+.d-red{stroke:var(--d-red)}.d-dash{stroke-dasharray:6 4}
+.d-bar{fill:var(--d-bar);stroke:var(--d-acc);stroke-width:1.5}
+.d-ring{fill:none;stroke:var(--d-acc);stroke-width:3}
+.d-pipe{stroke:var(--d-pipe);stroke-width:4;fill:none}
+.d-valve{fill:var(--d-panel);stroke:var(--d-text);stroke-width:1.5}
+.d-vessel{fill:var(--d-panel);stroke:var(--d-text);stroke-width:2}
+.d-liquid{fill:var(--d-lpg);opacity:.35}
+.d-pump{fill:var(--d-panel);stroke:var(--d-text);stroke-width:2}
+.d-pumpi{fill:var(--d-text)}
+.d-pill{fill:var(--d-panel);stroke:var(--d-acc);stroke-width:1.5}
+.d-pt{fill:var(--d-text);font:600 10px var(--d-mono)}
+.d-meter{fill:var(--d-panel);stroke:var(--d-lpg);stroke-width:2}
+.d-arrow{fill:var(--d-pipe)}
+.d-acc-s{stroke:var(--d-acc);stroke-width:2}.d-alarm-s{stroke:var(--d-red);stroke-width:2}
+</style>
+<title id="netTitle">SCADA network architecture</title>
+<desc id="netDesc">Four-zone Purdue-aligned architecture: enterprise and DMZ with firewall pair; redundant SCADA servers, historian and HMI workstations on dual LANs; an industrial Ethernet ring linking the pumping PLC, ESD PLC, fire and gas controller, tank gauging and flow computer; and field equipment, with hardwired safety lines in red.</desc>
+<rect class="d-bg" x="0" y="0" width="960" height="610" rx="10"/>
+<!-- Zone L4/L3.5 -->
+<rect class="d-zone" x="16" y="14" width="928" height="104" rx="8"/>
+<text class="d-zlabel" x="30" y="34">L4 / L3.5 · ENTERPRISE &amp; DMZ · SL-T 1–3</text>
+<rect class="d-box" x="40" y="48" width="210" height="52" rx="6"/>
+<text class="d-text" x="145" y="70" text-anchor="middle">Refinery DCS / Enterprise</text>
+<text class="d-dim" x="145" y="88" text-anchor="middle">Read-only reporting</text>
+<rect class="d-box d-acc-s" x="375" y="48" width="210" height="52" rx="6"/>
+<text class="d-text" x="480" y="70" text-anchor="middle">Firewall pair (HA)</text>
+<text class="d-dim" x="480" y="88" text-anchor="middle">IEC 62443 conduit · deny-by-default</text>
+<rect class="d-box" x="710" y="48" width="210" height="52" rx="6"/>
+<text class="d-text" x="815" y="70" text-anchor="middle">DMZ services</text>
+<text class="d-dim" x="815" y="88" text-anchor="middle">Hist. replica · patch · remote access</text>
+<line class="d-line" x1="250" y1="74" x2="375" y2="74"/>
+<line class="d-line" x1="585" y1="74" x2="710" y2="74"/>
+<line class="d-line" x1="480" y1="100" x2="480" y2="136"/>
+<!-- Zone L2 -->
+<rect class="d-zone" x="16" y="136" width="928" height="150" rx="8"/>
+<text class="d-zlabel" x="30" y="156">L2 · SCADA / OPERATIONS · SL-T 2</text>
+<g class="d-text" text-anchor="middle">
+<rect class="d-box d-acc-s" x="26" y="168" width="140" height="48" rx="6"/><text x="96" y="189">SCADA Server A</text><text class="d-dim" x="96" y="205">Primary</text>
+<rect class="d-box" x="180" y="168" width="140" height="48" rx="6"/><text x="250" y="189">SCADA Server B</text><text class="d-dim" x="250" y="205">Hot standby</text>
+<rect class="d-box" x="334" y="168" width="140" height="48" rx="6"/><text x="404" y="189">Historian</text><text class="d-dim" x="404" y="205">Archive + reports</text>
+<rect class="d-box" x="488" y="168" width="140" height="48" rx="6"/><text x="558" y="189">Operator HMI 1</text><text class="d-dim" x="558" y="205">ISA-101 L1–L4</text>
+<rect class="d-box" x="642" y="168" width="140" height="48" rx="6"/><text x="712" y="189">Operator HMI 2</text><text class="d-dim" x="712" y="205">ISA-101 L1–L4</text>
+<rect class="d-box" x="796" y="168" width="128" height="48" rx="6"/><text x="860" y="189">Engineering WS</text><text class="d-dim" x="860" y="205">Config · diag</text>
+</g>
+<line class="d-line d-dash" x1="166" y1="192" x2="180" y2="192"/>
+<g class="d-line"><line x1="96" y1="216" x2="96" y2="240"/><line x1="250" y1="216" x2="250" y2="240"/><line x1="404" y1="216" x2="404" y2="240"/><line x1="558" y1="216" x2="558" y2="240"/><line x1="712" y1="216" x2="712" y2="240"/><line x1="860" y1="216" x2="860" y2="240"/></g>
+<rect class="d-bar" x="26" y="240" width="898" height="32" rx="6"/>
+<text class="d-text" x="475" y="261" text-anchor="middle">L2 core switches · redundant LAN A / LAN B (PRP)</text>
+<!-- Zone L1 -->
+<rect class="d-zone" x="16" y="304" width="928" height="156" rx="8"/>
+<text class="d-zlabel" x="30" y="324">L1 · CONTROL &amp; SAFETY · SIL-rated zone SL-T 3</text>
+<line class="d-line" x1="200" y1="272" x2="200" y2="338"/>
+<line class="d-line d-dash" x1="760" y1="272" x2="760" y2="338"/>
+<rect class="d-ring" x="40" y="338" width="880" height="32" rx="16"/>
+<text class="d-text" x="480" y="359" text-anchor="middle">Industrial Ethernet ring · RSTP / MRP · &lt; 50 ms recovery target</text>
+<g class="d-text" text-anchor="middle">
+<rect class="d-box d-acc-s" x="26" y="388" width="164" height="52" rx="6"/><text x="108" y="409">Pumping PLC</text><text class="d-dim" x="108" y="426">Redundant CPU</text>
+<rect class="d-box d-alarm-s" x="210" y="388" width="164" height="52" rx="6"/><text x="292" y="409">ESD PLC</text><text class="d-dim" x="292" y="426">SIL-rated · isolated</text>
+<rect class="d-box" x="394" y="388" width="164" height="52" rx="6"/><text x="476" y="409">F&amp;G Controller</text><text class="d-dim" x="476" y="426">Gas · flame · deluge</text>
+<rect class="d-box" x="578" y="388" width="164" height="52" rx="6"/><text x="660" y="409">Tank Gauging</text><text class="d-dim" x="660" y="426">Radar · Modbus</text>
+<rect class="d-box" x="762" y="388" width="164" height="52" rx="6"/><text x="844" y="409">Flow Computer</text><text class="d-dim" x="844" y="426">Coriolis · custody</text>
+</g>
+<g class="d-line"><line x1="108" y1="370" x2="108" y2="388"/><line x1="292" y1="370" x2="292" y2="388"/><line x1="476" y1="370" x2="476" y2="388"/><line x1="660" y1="370" x2="660" y2="388"/><line x1="844" y1="370" x2="844" y2="388"/></g>
+<!-- Zone L0 -->
+<rect class="d-zone" x="16" y="478" width="928" height="100" rx="8"/>
+<text class="d-zlabel" x="30" y="496">L0 · FIELD</text>
+<g class="d-line"><line x1="108" y1="440" x2="108" y2="508"/><line x1="476" y1="440" x2="476" y2="508"/><line x1="660" y1="440" x2="660" y2="508"/><line x1="844" y1="440" x2="844" y2="508"/></g>
+<line class="d-line d-red" x1="292" y1="440" x2="292" y2="508"/>
+<g class="d-text" text-anchor="middle">
+<rect class="d-box" x="26" y="508" width="164" height="54" rx="6"/><text x="108" y="530">Pumps P-101A/B</text><text class="d-dim" x="108" y="548">Motors · MCC · sensors</text>
+<rect class="d-box d-alarm-s" x="210" y="508" width="164" height="54" rx="6"/><text x="292" y="530">ESD valves XV-xxxx</text><text class="d-dim" x="292" y="548">Hardwired trip outputs</text>
+<rect class="d-box" x="394" y="508" width="164" height="54" rx="6"/><text x="476" y="530">Gas / flame detectors</text><text class="d-dim" x="476" y="548">LEL · H2S · UV/IR</text>
+<rect class="d-box" x="578" y="508" width="164" height="54" rx="6"/><text x="660" y="530">Tanks TK-201/202</text><text class="d-dim" x="660" y="548">Radar · PT · TT · LSHH</text>
+<rect class="d-box" x="762" y="508" width="164" height="54" rx="6"/><text x="844" y="530">Metering skid</text><text class="d-dim" x="844" y="548">FT · DT · TT · PT</text>
+</g>
+<!-- Legend -->
+<g class="d-dim" font-size="11">
+<line class="d-line" x1="30" y1="594" x2="64" y2="594"/><text x="70" y="598">Ethernet</text>
+<line class="d-line d-dash" x1="150" y1="594" x2="184" y2="594"/><text x="190" y="598">Redundant / heartbeat</text>
+<line class="d-line d-red" x1="340" y1="594" x2="374" y2="594"/><text x="380" y="598">Hardwired safety (not via SCADA)</text>
+<text x="930" y="598" text-anchor="end">Zones per IEC 62443-3-2</text>
+</g>
+
+</svg>
