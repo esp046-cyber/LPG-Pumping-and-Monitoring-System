@@ -17,7 +17,7 @@
    * 2. State (localStorage with in-memory fallback)
    * ============================================================ */
   const KEY = 'lpgscada.v1';
-  const defaults = () => ({ checks: {}, notes: {}, open: {}, theme: 'system', onboarded: false, installDismissed: false, collapsed: false, last: '', mini: { preset: 0, ma: '12' }, prevTheme: 'system' });
+  const defaults = () => ({ checks: {}, notes: {}, open: {}, theme: 'system', onboarded: false, installDismissed: false, collapsed: false, last: '', mini: { preset: 0, ma: '12' }, prevTheme: 'system', density: 'standard', pins: [], punch: [], punchSeq: 0, customTags: null });
   let memState = null;
   function loadState() {
     try {
@@ -61,8 +61,13 @@
       el.appendChild(x);
     }
     host.appendChild(el);
+    if (opts.undo) { el.classList.add('toast-undo'); el.style.setProperty('--undo-ms', `${opts.timeout || 5000}ms`); }
     if (!opts.persistent) setTimeout(dismiss, opts.timeout || 3800);
     return el;
+  }
+  /* 5-second Undo toast for destructive actions */
+  function undoToast(message, undoFn) {
+    return toast(message, { undo: true, label: 'Undo', timeout: 5000, action: () => { undoFn(); announce('Undone'); } });
   }
 
   /* ============================================================
@@ -92,7 +97,7 @@
   /* ============================================================
    * 5. Navigation, routing, drawer
    * ============================================================ */
-  const VIEWS = ['home', 'scope', 'architecture', 'io', 'logic', 'hmi', 'alarms', 'historian', 'testing', 'checklists', 'tags', 'tools'];
+  const VIEWS = ['home', 'scope', 'architecture', 'io', 'logic', 'hmi', 'alarms', 'historian', 'testing', 'checklists', 'tags', 'ce', 'punch', 'tools'];
   function parseHash() {
     const m = location.hash.match(/^#\/?([^/]*)\/?(.*)$/);
     let view = m ? m[1] : '';
@@ -122,6 +127,8 @@
   function applyView(view) {
     $$('.view').forEach((v) => v.classList.toggle('is-active', v.id === `view-${view}`));
     $$('[data-nav]').forEach((a) => { if (a.dataset.nav === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    document.body.dataset.view = view;
+    requestAnimationFrame(() => requestAnimationFrame(fadeStrips));
     const active = $(`#view-${view}`);
     const title = active ? active.dataset.title.replace(/&amp;/g, '&') : 'Overview';
     document.title = view === 'home' ? '2026 LPG Pumping and Monitoring System Working Guide' : `${title} · LPG SCADA Guide`;
@@ -141,6 +148,7 @@
     if (changing && !firstRoute && canTransition()) {
       let t;
       try { t = document.startViewTransition(run); } catch (e) { run(); after(); return; }
+      if (t.ready) t.ready.catch(() => {}); if (t.updateCallbackDone) t.updateCallbackDone.catch(() => {});
       t.finished.catch(() => {}).then(after);
     } else { run(); after(); }
   }
@@ -288,7 +296,7 @@
     host.innerHTML = PHASES.map((p, pi) => {
       const open = state.open[p.id] !== undefined ? state.open[p.id] : pi === 0;
       const tasks = p.items.map((t) => `
-        <li class="task" id="${t.id}" data-id="${t.id}">
+        <li class="task" id="${t.id}" data-id="${t.id}" tabindex="-1">
           <div class="task-row">
             <label class="task-check">
               <input type="checkbox" data-task="${t.id}">
@@ -303,6 +311,7 @@
         </li>`).join('');
       return `<details class="phase" id="ph-${p.id}" data-phase="${p.id}" ${open ? 'open' : ''}>
         <summary><span class="ph-title">${esc(p.title)} <span class="badge badge-ok" data-ph-done hidden>${icon('ok')}Complete</span></span><span class="ph-count" data-ph-count>0/${p.items.length}</span>
+        <button type="button" class="icon-btn pin-btn" data-pin="phase:${p.id}" aria-pressed="false" aria-label="Pin ${esc(p.title)} to the shift tray">${icon('star', 'icon')}</button>
         <div class="progress" role="progressbar" aria-label="${esc(p.title)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-ph-bar></span></div></summary>
         <ul class="tasks">${tasks}</ul></details>`;
     }).join('');
@@ -397,7 +406,7 @@
   }
   function ckShowError(msg) { const box = $('#ckError'); $('#ckErrorText').textContent = msg; box.hidden = !msg; }
   function exportChecklist() {
-    const payload = { app: 'lpg-scada-guide', version: 1, exportedAt: new Date().toISOString(), checks: state.checks, notes: state.notes };
+    const payload = { app: 'lpg-scada-guide', version: 1, exportedAt: new Date().toISOString(), checks: state.checks, notes: state.notes, punch: state.punch, pins: state.pins, punchSeq: state.punchSeq };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -422,9 +431,12 @@
       Object.keys(data.checks).forEach((k) => { if (VALID_IDS.has(k) && data.checks[k]) checks[k] = Number(data.checks[k]) || Date.now(); });
       const rawNotes = data.notes && typeof data.notes === 'object' ? data.notes : {};
       Object.keys(rawNotes).forEach((k) => { if (VALID_IDS.has(k) && typeof rawNotes[k] === 'string' && rawNotes[k].trim()) notes[k] = rawNotes[k].slice(0, 2000); });
-      state.checks = checks; state.notes = notes; save();
-      refreshChecklistDom();
-      toast(`Imported ${Object.keys(checks).length} completed tasks and ${Object.keys(notes).length} notes`);
+      const snap = { checks: state.checks, notes: state.notes, punch: state.punch, pins: state.pins, punchSeq: state.punchSeq };
+      state.checks = checks; state.notes = notes;
+      if (Array.isArray(data.punch)) { state.punch = data.punch.map(cleanPunch).filter(Boolean).slice(0, 2000); state.punchSeq = Math.max(Number(data.punchSeq) || 0, ...state.punch.map((x) => Number(x.id.slice(3)) || 0), 0); }
+      if (Array.isArray(data.pins)) state.pins = data.pins.filter((p) => p && typeof p.k === 'string' && typeof p.id === 'string' && pinValid(p.k, p.id)).slice(0, 24);
+      save(); refreshChecklistDom(); renderPunch(); renderTray();
+      undoToast(`Imported ${Object.keys(checks).length} completed tasks, ${Object.keys(notes).length} notes and ${state.punch.length} punch items`, () => { Object.assign(state, snap); save(); refreshChecklistDom(); renderPunch(); renderTray(); });
     };
     reader.readAsText(file);
   }
@@ -448,7 +460,9 @@
     $('#ckSignoff').addEventListener('click', printSignoff);
     $('#ckReset').addEventListener('click', () => $('#confirmDialog').showModal());
     $('#confirmReset').addEventListener('click', () => {
-      state.checks = {}; state.notes = {}; save(); refreshChecklistDom(); closeDialog($('#confirmDialog')); toast('Checklist progress cleared');
+      const snap = { checks: state.checks, notes: state.notes, last: state.last };
+      state.checks = {}; state.notes = {}; save(); refreshChecklistDom(); closeDialog($('#confirmDialog'));
+      undoToast('Checklist progress cleared', () => { state.checks = snap.checks; state.notes = snap.notes; state.last = snap.last; save(); refreshChecklistDom(); });
     });
     let wasOpen = null;
     window.addEventListener('beforeprint', () => { wasOpen = $$('details.phase').map((d) => d.open); $$('details.phase').forEach((d) => { d.open = true; }); });
@@ -480,12 +494,15 @@
       btn.textContent = 'Jump to this task'; btn.setAttribute('href', `#/checklists/${next.id}`);
     }
   }
-  function initHome() {
+  function renderTagSummary() {
     $('#tagTotal').textContent = String(TAGS.length);
     const subs = {}, types = {};
     TAGS.forEach((t) => { subs[t.sub] = (subs[t.sub] || 0) + 1; types[t.type] = (types[t.type] || 0) + 1; });
     $('#tagSubChips').innerHTML = Object.keys(subs).map((k) => `<a class="chip-link" href="#/tags/${encodeURIComponent('sub:' + k)}">${esc(k)} <b>${subs[k]}</b></a>`).join('');
     $('#tagTypeChips').innerHTML = ['AI', 'AO', 'DI', 'DO'].map((k) => `<a class="chip-link" href="#/tags/${encodeURIComponent('type:' + k)}">${k} <b>${types[k] || 0}</b></a>`).join('');
+  }
+  function initHome() {
+    renderTagSummary();
     // pinned 4-20 mA widget
     const preset = $('#mini-preset'), ma = $('#mini-ma'), err = $('#mini-err');
     preset.selectedIndex = Math.min(Math.max(0, state.mini.preset | 0), preset.options.length - 1); ma.value = state.mini.ma || '12';
@@ -580,37 +597,69 @@
   addTag('COM-HST1', 'Historian healthy', 'Comms', 'DI', '1 = OK', 'Store-and-forward active when 0', 'D');
   addTag('COM-NTP1', 'Time synchronisation OK', 'Comms', 'DI', '1 = Synchronised', 'Drift alarm', 'D');
 
-  (function assignAddresses() {
+  function fillTags(list) {
     const next = { AI: 30001, AO: 40001, DI: 10001, DO: 1 };
     const step = { AI: 2, AO: 2, DI: 1, DO: 1 };
-    TAGS.forEach((t) => {
-      const a = next[t.type]; next[t.type] += step[t.type];
-      const pad = (n) => String(n).padStart(5, '0');
-      t.addr = step[t.type] === 2 ? `${pad(a)}–${pad(a + 1)} ${t.tag === 'FQ-3101' ? 'U32' : 'F32'}` : pad(a);
+    const pad = (n) => String(n).padStart(5, '0');
+    list.forEach((t) => {
+      if (!t.addr) {
+        const a = next[t.type]; next[t.type] += step[t.type];
+        t.addr = step[t.type] === 2 ? `${pad(a)}–${pad(a + 1)} ${t.tag === 'FQ-3101' ? 'U32' : 'F32'}` : pad(a);
+      }
       t.hay = [t.tag, t.desc, t.sub, t.type, t.range, t.alarm, t.addr, PRI[t.pri] ? PRI[t.pri].name : ''].join(' ').toLowerCase();
     });
-  })();
+  }
+  fillTags(TAGS);
+  const BASE_TAGS = TAGS.slice();
+  function setTags(list) { TAGS.length = 0; list.forEach((t) => TAGS.push(t)); searchIndex = null; }
+  const PRI_WORDS = { critical: 'C', high: 'H', medium: 'M', low: 'L', diagnostic: 'D', c: 'C', h: 'H', m: 'M', l: 'L', d: 'D' };
+  if (Array.isArray(state.customTags) && state.customTags.length) {
+    const custom = buildCustom(state.customTags);
+    if (custom.length) { TAGS.length = 0; custom.forEach((t) => TAGS.push(t)); }
+  }
 
   function priBadge(p) {
     const m = PRI[p];
     return m ? `<span class="badge ${m.cls}">${icon(m.icon)}${m.name}</span>` : '<span class="caption">None</span>';
   }
   const tagFilters = { q: '', sub: 'all', type: 'all' };
-  function buildTags() {
-    $('#tagBody').innerHTML = TAGS.map((t, i) => `<tr data-i="${i}" id="tag-${esc(t.tag)}">
-      <td data-label="Tag"><button type="button" class="tag-copy" data-copy="${esc(t.tag)}" aria-label="Copy tag ${esc(t.tag)}">${esc(t.tag)}</button></td>
+  function copyChip(text, label) {
+    return `<button type="button" class="copy-chip" data-copy="${esc(text)}" aria-label="Copy ${esc(label || text)}">${icon('copy')}<span class="cc-label">Copy</span></button>`;
+  }
+  function renderTags() {
+    $('#tagBody').innerHTML = TAGS.map((t, i) => `<tr data-i="${i}" id="tag-${esc(t.tag)}" tabindex="-1" aria-label="${esc(t.tag)}: ${esc(t.desc)}">
+      <td data-label="Tag"><span class="tag-id mono">${esc(t.tag)}</span>${copyChip(t.tag, `tag ${t.tag}`)}</td>
       <td data-label="Description">${esc(t.desc)}</td>
       <td data-label="Subsystem">${esc(t.sub)}</td>
-      <td data-label="Type"><span class="badge badge-diag">${t.type}</span></td>
+      <td data-label="Type"><span class="badge badge-diag">${esc(t.type)}</span></td>
       <td data-label="Range" class="mono">${esc(t.range)}</td>
       <td data-label="Alarm">${esc(t.alarm)}</td>
       <td data-label="Priority">${priBadge(t.pri)}</td>
-      <td data-label="Modbus" class="mono">${esc(t.addr)}</td></tr>`).join('');
-    $('#tagBody').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-copy]'); if (!b) return;
-      copyText(b.dataset.copy).then(() => toast(`Copied ${b.dataset.copy}`)).catch(() => toast('Copy not available on this device'));
-    });
+      <td data-label="Modbus" class="mono"><span class="addr">${esc(t.addr)}</span>${copyChip(t.addr.split(/[–\s]/)[0], `Modbus address ${t.addr}`)}</td></tr>`).join('');
+    renderTagFilters();
     applyTagFilter();
+  }
+  function renderTagFilters() {
+    const subs = [...new Set(TAGS.map((t) => t.sub))];
+    const radio = (name, v, label, checked) => `<label><input type="radio" name="${name}" value="${esc(v)}"${checked ? ' checked' : ''}><span>${esc(label)}</span></label>`;
+    if (tagFilters.sub !== 'all' && !subs.includes(tagFilters.sub)) tagFilters.sub = 'all';
+    $('#tagSubSeg').innerHTML = radio('tagSub', 'all', 'All', tagFilters.sub === 'all') + subs.map((x) => radio('tagSub', x, x, tagFilters.sub === x)).join('');
+    $('#tagTypeSeg').innerHTML = ['all', 'AI', 'AO', 'DI', 'DO'].map((x) => radio('tagType', x, x === 'all' ? 'All' : x, tagFilters.type === x)).join('');
+    fadeStrips();
+  }
+  function buildTags() {
+    renderTags();
+    $('#tagBody').addEventListener('click', (e) => {
+      if (e.target.closest('.copy-chip')) return;
+      const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+      selectTagRow(tr, true);
+    });
+  }
+  let selectedRow = null;
+  function selectTagRow(tr, open) {
+    if (selectedRow) selectedRow.classList.remove('is-selected');
+    selectedRow = tr; tr.classList.add('is-selected');
+    if (open) inspectTag(TAGS[Number(tr.dataset.i)], tr);
   }
   function copyText(text) {
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
@@ -630,6 +679,7 @@
     const n = vis.size;
     $('#tagCount').textContent = `Showing ${n} of ${TAGS.length} tags`;
     $('#tagEmpty').hidden = n !== 0; $('#tagWrap').hidden = n === 0;
+    if (selectedRow && selectedRow.hidden) { selectedRow.classList.remove('is-selected'); selectedRow = null; }
   }
   function resetTagFilters() {
     tagFilters.q = ''; tagFilters.sub = 'all'; tagFilters.type = 'all';
@@ -659,11 +709,12 @@
   function initTags() {
     buildTags();
     $('#tagQ').addEventListener('input', debounce((e) => { tagFilters.q = e.target.value; applyTagFilter(); }, 80));
-    $$('input[name="tagSub"]').forEach((r) => r.addEventListener('change', () => { tagFilters.sub = r.value; applyTagFilter(); }));
-    $$('input[name="tagType"]').forEach((r) => r.addEventListener('change', () => { tagFilters.type = r.value; applyTagFilter(); }));
+    $('#tagSubSeg').addEventListener('change', (e) => { if (e.target.name === 'tagSub') { tagFilters.sub = e.target.value; applyTagFilter(); } });
+    $('#tagTypeSeg').addEventListener('change', (e) => { if (e.target.name === 'tagType') { tagFilters.type = e.target.value; applyTagFilter(); } });
     $('#tagClear').addEventListener('click', resetTagFilters);
     $('#tagReset').addEventListener('click', resetTagFilters);
     $('#tagCsv').addEventListener('click', tagsCsv);
+    initImporter();
   }
 
   /* ============================================================
@@ -1038,6 +1089,53 @@
     'pump:pt3101': { t: 'PT-3101 meter pressure', d: 'Pressure at the metering skid.', tags: ['PT-3101'], il: ['L 10 · H 32 barg'], v: 'historian', a: 'hist-totals' },
     'pump:at4101': { t: 'AT-4101 LEL detector', d: 'Combustible gas detector in the pump area, wired to F&G.', tags: ['AT-4101', 'AT-4201', 'XA-4103'], il: ['H 20 % · HH 40 % LEL baseline', 'F&G voting and actions; SCADA displays only'], v: 'logic', a: 'logic-gas' }
   };
+  let inspectOpener = null;
+  const RAIL_VIEWS = ['tags', 'architecture', 'logic'];
+  const currentView = () => document.body.dataset.view || 'home';
+  const railActive = () => window.matchMedia('(min-width: 1024px)').matches && RAIL_VIEWS.includes(currentView());
+  function showInspector(title, html, opener) {
+    inspectOpener = opener || null;
+    if (railActive()) {
+      $('#railTitle').textContent = title; $('#railBody').innerHTML = html; $('#railBody').scrollTop = 0;
+      renderPins(); return;
+    }
+    $('#inspTitle').textContent = title; $('#inspBody').innerHTML = html;
+    const d = $('#inspectDialog'); if (!d.open) d.showModal();
+    $('#inspBody').scrollTop = 0; renderPins();
+  }
+  const pinBtn = (k, id, label) => `<button type="button" class="btn pin-btn" data-pin="${k}:${esc(id)}" aria-pressed="false" aria-label="Pin ${esc(label)} to the shift tray">${icon('star')}<span class="pin-label">Pin</span></button>`;
+  function linkedNodes(tag) {
+    return Object.keys(NODES).filter((id) => matchTags(NODES[id].tags).some((t) => t.tag === tag));
+  }
+  function inspectTag(t, opener) {
+    const nodes = linkedNodes(t.tag);
+    const html = `<p>${esc(t.desc)}</p>
+      <div class="btn-row">${pinBtn('tag', t.tag, t.tag)}<a class="btn" href="#/tags/${encodeURIComponent(t.tag)}">Show in matrix</a></div>
+      <dl class="kv">
+        <div><dt>Tag</dt><dd class="mono">${esc(t.tag)} ${copyChip(t.tag, `tag ${t.tag}`)}</dd></div>
+        <div><dt>Subsystem · type</dt><dd>${esc(t.sub)} · ${esc(t.type)}</dd></div>
+        <div><dt>Range / state</dt><dd class="mono">${esc(t.range)}</dd></div>
+        <div><dt>Alarm / interlock</dt><dd>${esc(t.alarm)}</dd></div>
+        <div><dt>Priority</dt><dd>${priBadge(t.pri)}</dd></div>
+        <div><dt>Modbus</dt><dd class="mono">${esc(t.addr)} ${copyChip(t.addr.split(/[–\s]/)[0], `Modbus address ${t.addr}`)}</dd></div>
+      </dl>
+      <h3>Appears on diagrams (${nodes.length})</h3>
+      ${nodes.length ? `<ul class="insp-tags">${nodes.slice(0, 12).map((id) => `<li><button type="button" class="insp-tag" data-node-open="${id}"><span class="t">${esc(NODES[id].t)}</span><span class="m">${id.startsWith('net:') ? 'Architecture diagram' : 'Pumping diagram'}</span></button></li>`).join('')}</ul>` : '<p class="caption">Not linked to a diagram node.</p>'}`;
+    showInspector(t.tag, html, opener);
+  }
+  function inspect(id, opener) {
+    const n = NODES[id]; if (!n) return;
+    $$('.hit.is-selected').forEach((h) => h.classList.remove('is-selected'));
+    if (opener && opener.classList) opener.classList.add('is-selected');
+    const tags = matchTags(n.tags);
+    const html = `<p>${esc(n.d)}</p>
+      <div class="btn-row">${pinBtn('node', id, n.t)}</div>
+      <h3>Linked I/O tags (${tags.length})</h3>
+      ${tags.length ? `<ul class="insp-tags">${tags.map((t) => `<li><a class="insp-tag" href="#/tags/${encodeURIComponent(t.tag)}"><span class="t">${esc(t.tag)}</span><span class="m">${esc(t.desc)} · ${t.type} · ${esc(t.range)}${PRI[t.pri] ? ' · ' + PRI[t.pri].name : ''}</span><span class="m">${esc(t.alarm)} · ${esc(t.addr)}</span></a></li>`).join('')}</ul>` : '<p class="caption">No I/O tags — this is infrastructure or a network element.</p>'}
+      <h3>Interlocks and rules</h3><ul>${n.il.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p><a href="#/${n.v}/${n.a}">Read the guide section →</a></p>`;
+    showInspector(n.t, html, opener);
+  }
   function matchTags(patterns) {
     const out = [];
     patterns.forEach((p) => {
@@ -1046,26 +1144,14 @@
     });
     return out;
   }
-  let inspectOpener = null;
-  function inspect(id, opener) {
-    const n = NODES[id]; if (!n) return;
-    inspectOpener = opener || null;
-    $$('.hit.is-selected').forEach((h) => h.classList.remove('is-selected'));
-    if (opener) opener.classList.add('is-selected');
-    const tags = matchTags(n.tags);
-    $('#inspTitle').textContent = n.t;
-    $('#inspBody').innerHTML = `<p>${esc(n.d)}</p>
-      <h3>Linked I/O tags (${tags.length})</h3>
-      ${tags.length ? `<ul class="insp-tags">${tags.map((t) => `<li><a class="insp-tag" href="#/tags/${encodeURIComponent(t.tag)}"><span class="t">${esc(t.tag)}</span><span class="m">${esc(t.desc)} · ${t.type} · ${esc(t.range)}${PRI[t.pri] ? ' · ' + PRI[t.pri].name : ''}</span><span class="m">${esc(t.alarm)}</span></a></li>`).join('')}</ul>` : '<p class="caption">No process I/O tags: this is a network or infrastructure component. See the rules below.</p>'}
-      <h3>Interlocks and rules</h3><ul>${n.il.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-      <p><a href="#/${n.v}/${n.a}">Read the guide section →</a></p>`;
-    const d = $('#inspectDialog'); if (!d.open) d.showModal();
-    $('#inspBody').scrollTop = 0;
-  }
   function initInspector() {
     const d = $('#inspectDialog');
     d.addEventListener('close', () => { $$('.hit.is-selected').forEach((h) => h.classList.remove('is-selected')); if (inspectOpener && document.contains(inspectOpener)) inspectOpener.focus({ preventScroll: true }); });
     $('#inspBody').addEventListener('click', (e) => { if (e.target.closest('a')) { inspectOpener = null; closeDialog(d); } });
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-node-open]'); if (!b) return;
+      inspect(b.dataset.nodeOpen, null);
+    });
     document.addEventListener('keydown', (e) => {
       const h = e.target.closest && e.target.closest('.hit');
       if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); inspect(h.dataset.node, h); }
@@ -1195,7 +1281,8 @@
       <h2>2. Test and handover stages</h2><table><thead><tr><th>Stage</th><th>Done</th><th>Total</th><th>Status</th></tr></thead><tbody>${stages}</tbody></table>
       <h2>3. Open items</h2>${open}
       <h2>4. Notes recorded</h2>${noteRows}
-      <h2>5. Sign-off</h2>
+      <h2>5. FAT / SAT punchlist</h2>${punchSignoff()}
+      <h2>6. Sign-off</h2>
       <div class="so-sign">${roles.map((r) => `<div><strong>${esc(r)}</strong><br>Name:<br>Signature:<br>Date:</div>`).join('')}</div>
       <p class="so-note">This summary reflects self-reported checklist status. Attach the signed FAT, IFAT and SAT records, loop-check sheets and the closed punchlist to the handover dossier.</p>`;
   }
@@ -1203,7 +1290,7 @@
   /* ============================================================
    * 12. PWA: service worker, install, connectivity
    * ============================================================ */
-  let deferredPrompt = null, swRequestedReload = false;
+  let deferredPrompt = null, swRequestedReload = false, swReg = null;
   const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function showUpdateToast(worker) {
@@ -1213,6 +1300,7 @@
     if (!('serviceWorker' in navigator)) return;
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').then((reg) => {
+        swReg = reg;
         if (reg.waiting && navigator.serviceWorker.controller) showUpdateToast(reg.waiting);
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing; if (!nw) return;
@@ -1262,16 +1350,552 @@
   }
 
   /* ============================================================
+   * 15. v1.2.0 — density, pins, copy chips, importer, punchlist,
+   *     C&E matrix, glossary popovers, diagnostics, shortcuts
+   * ============================================================ */
+  const APP_VERSION = 'v1.2.0';
+
+  /* ---------- density (independent of theme) ---------- */
+  function applyDensity(d) {
+    const root = document.documentElement;
+    if (d === 'compact' || d === 'field') root.setAttribute('data-density', d); else root.removeAttribute('data-density');
+    $$('input[name="density"]').forEach((r) => { r.checked = r.value === (d === 'compact' || d === 'field' ? d : 'standard'); });
+  }
+  function setDensity(d) { state.density = d; save(); applyDensity(d); }
+
+  /* ---------- pinned "Active shift" tray ---------- */
+  const PIN_MAX = 24;
+  function pinValid(k, id) {
+    if (k === 'tag') return TAGS.some((t) => t.tag === id);
+    if (k === 'node') return !!NODES[id];
+    if (k === 'phase') return PHASES.some((p) => p.id === id);
+    return false;
+  }
+  function pinInfo(p) {
+    if (p.k === 'tag') { const t = TAGS.find((x) => x.tag === p.id); return t ? { kind: 'Tag', label: t.tag, sub: t.desc, href: `#/tags/${encodeURIComponent(t.tag)}` } : null; }
+    if (p.k === 'node') { const n = NODES[p.id]; return n ? { kind: 'Node', label: n.t, sub: '', node: p.id } : null; }
+    const ph = PHASES.find((x) => x.id === p.id);
+    if (!ph) return null;
+    const d = ph.items.filter((t) => state.checks[t.id]).length;
+    return { kind: 'Phase', label: ph.title.replace(/^Phase \d+ · /, ''), sub: `${d}/${ph.items.length} done`, href: `#/checklists/ph-${ph.id}` };
+  }
+  const isPinned = (k, id) => state.pins.some((p) => p.k === k && p.id === id);
+  function togglePin(k, id) {
+    const i = state.pins.findIndex((p) => p.k === k && p.id === id);
+    if (i >= 0) { state.pins.splice(i, 1); toast('Unpinned'); }
+    else {
+      if (!pinValid(k, id)) return;
+      if (state.pins.length >= PIN_MAX) { toast(`Tray is full (${PIN_MAX}). Unpin something first.`); return; }
+      state.pins.unshift({ k, id }); toast('Pinned to the shift tray');
+    }
+    save(); renderTray();
+  }
+  function renderTray() {
+    state.pins = state.pins.filter((p) => pinValid(p.k, p.id));
+    const items = state.pins.map((p) => ({ p, info: pinInfo(p) })).filter((x) => x.info);
+    const body = (x) => x.info.node
+      ? `<button type="button" class="tray-item" data-node-open="${esc(x.info.node)}"><span class="ti-kind">${x.info.kind}</span><span class="ti-label">${esc(x.info.label)}</span></button>`
+      : `<a class="tray-item" href="${x.info.href}"><span class="ti-kind">${x.info.kind}</span><span class="ti-label">${esc(x.info.label)}</span>${x.info.sub ? `<span class="ti-sub">${esc(x.info.sub)}</span>` : ''}</a>`;
+    const list = $('#trayList');
+    if (list) {
+      list.innerHTML = items.map((x) => `<li>${body(x)}<button type="button" class="icon-btn" data-pin="${x.p.k}:${esc(x.p.id)}" aria-label="Unpin ${esc(x.info.label)}">${icon('x', 'icon')}</button></li>`).join('');
+      $('#trayCount').textContent = String(items.length); $('#trayEmpty').hidden = items.length > 0;
+    }
+    const side = $('#sideTray');
+    if (side) {
+      side.innerHTML = items.slice(0, 8).map((x) => `<li>${x.info.node
+        ? `<button type="button" class="nav-link" data-node-open="${esc(x.info.node)}">${icon('star')}<span class="nav-label">${esc(x.info.label)}</span></button>`
+        : `<a class="nav-link" href="${x.info.href}">${icon('star')}<span class="nav-label">${esc(x.info.label)}</span></a>`}</li>`).join('');
+      $('#sideTrayNav').hidden = items.length === 0;
+    }
+    $$('.pin-btn[data-pin]').forEach((b) => {
+      const [k, ...r] = b.dataset.pin.split(':'); const on = isPinned(k, r.join(':'));
+      b.setAttribute('aria-pressed', String(on));
+      const l = $('.pin-label', b); if (l) l.textContent = on ? 'Pinned' : 'Pin';
+    });
+  }
+  const renderPins = renderTray;
+
+  /* ---------- copy chips ---------- */
+  function initCopy() {
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('.copy-chip'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      const label = $('.cc-label', b), text = b.dataset.copy;
+      copyText(text).then(() => {
+        b.classList.add('is-copied'); if (label) label.textContent = 'Copied'; announce(`Copied ${text}`);
+        clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('is-copied'); if (label) label.textContent = 'Copy'; }, 1600);
+      }).catch(() => toast('Copy is not available on this device'));
+    });
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pin]'); if (!b) return;
+      e.preventDefault(); const [k, ...r] = b.dataset.pin.split(':'); togglePin(k, r.join(':'));
+    });
+  }
+
+  /* ---------- scroll-snap chip strips with edge fades ---------- */
+  function updateFade(el) {
+    const max = el.scrollWidth - el.clientWidth;
+    el.classList.toggle('fade-l', el.scrollLeft > 2); el.classList.toggle('fade-r', max > 2 && el.scrollLeft < max - 2);
+  }
+  function fadeStrips() {
+    $$('.chip-strip').forEach((el) => {
+      if (!el._fade) {
+        el._fade = true; el.addEventListener('scroll', () => updateFade(el), { passive: true });
+        el.addEventListener('change', (e) => { const l = e.target.closest('label'); if (l && l.scrollIntoView) l.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+      }
+      updateFade(el);
+    });
+  }
+
+  /* ---------- project tag importer (CSV / JSON) ---------- */
+  function buildCustom(records) {
+    const custom = records.map((r) => ({ tag: String(r.tag), desc: String(r.desc || ''), sub: String(r.sub || 'Project'), type: String(r.type), range: String(r.range || ''), alarm: String(r.alarm || ''), pri: PRI_WORDS[String(r.pri || '').toLowerCase()] || '—', addr: r.addr ? String(r.addr) : '' })).filter((t) => ['AI', 'AO', 'DI', 'DO'].includes(t.type) && t.tag);
+    fillTags(custom); return custom;
+  }
+  function parseCSV(text) {
+    text = text.replace(/^﻿/, '');
+    const first = text.split(/\r?\n/, 1)[0] || '';
+    const delim = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',';
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === delim) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.some((x) => x.trim() !== '')) rows.push(row); row = []; }
+      else cell += c;
+    }
+    row.push(cell); if (row.some((x) => x.trim() !== '')) rows.push(row);
+    return rows;
+  }
+  const ALIASES = { tag: ['tag', 'tag id', 'tagid', 'tag name', 'tagname', 'id', 'name'], desc: ['description', 'desc', 'service'], sub: ['subsystem', 'system', 'area', 'group'], type: ['type', 'signal type', 'signal', 'io type', 'i/o type'], range: ['range', 'range / state', 'range/state', 'state', 'range and units', 'span'], alarm: ['alarm', 'alarm / interlock', 'alarm/interlock', 'setpoints', 'setpoint', 'alarm limits', 'limits', 'interlock'], pri: ['priority', 'prio'], addr: ['modbus', 'modbus address', 'address', 'register'] };
+  function mapKey(k) { const n = String(k).trim().toLowerCase(); return Object.keys(ALIASES).find((f) => ALIASES[f].includes(n)) || null; }
+  function recordsFromObjects(objs) {
+    const errors = [], out = [], seen = new Set();
+    if (objs.length > 5000) return { errors: ['More than 5000 rows. Split the list into smaller files.'], out };
+    objs.forEach((o, i) => {
+      const r = {}; Object.keys(o).forEach((k) => { const f = mapKey(k); if (f) r[f] = String(o[k] == null ? '' : o[k]).trim(); });
+      const n = i + 1;
+      if (!r.tag) { errors.push(`Row ${n}: Tag is empty.`); return; }
+      if (r.tag.length > 40 || !/^[A-Za-z0-9][A-Za-z0-9._\-/]*$/.test(r.tag)) { errors.push(`Row ${n}: "${r.tag.slice(0, 20)}" is not a valid tag (letters, digits, - . _ / only, max 40).`); return; }
+      r.type = String(r.type || '').toUpperCase();
+      if (!['AI', 'AO', 'DI', 'DO'].includes(r.type)) { errors.push(`Row ${n} (${r.tag}): Type must be AI, AO, DI or DO.`); return; }
+      if (seen.has(r.tag.toLowerCase())) { errors.push(`Row ${n}: duplicate tag ${r.tag}.`); return; }
+      seen.add(r.tag.toLowerCase());
+      ['desc', 'sub', 'range', 'alarm', 'pri', 'addr'].forEach((f) => { if (r[f]) r[f] = r[f].slice(0, 240); });
+      out.push(r);
+    });
+    return { errors, out };
+  }
+  function parseTagFile(text, name) {
+    const isJson = /\.json$/i.test(name) || /^\s*[[{]/.test(text);
+    if (isJson) {
+      let data; try { data = JSON.parse(text); } catch (e) { return { errors: ['This is not valid JSON.'], out: [] }; }
+      const arr = Array.isArray(data) ? data : (data && Array.isArray(data.tags) ? data.tags : null);
+      if (!arr) return { errors: ['JSON must be an array of tag objects, or an object with a "tags" array.'], out: [] };
+      return recordsFromObjects(arr.filter((x) => x && typeof x === 'object'));
+    }
+    const rows = parseCSV(text);
+    if (rows.length < 2) return { errors: ['The file needs a header row and at least one tag row.'], out: [] };
+    const head = rows[0];
+    if (!head.some((h) => mapKey(h) === 'tag') || !head.some((h) => mapKey(h) === 'type')) return { errors: ['The header row must include Tag and Type columns. Use "Download CSV template" for the layout.'], out: [] };
+    return recordsFromObjects(rows.slice(1).map((r) => { const o = {}; head.forEach((h, i) => { o[h] = r[i]; }); return o; }));
+  }
+  function setImpMsg(kind, text) {
+    const box = $('#impMsg'); box.hidden = !text; box.className = `callout ${kind}`; $('#impMsgText').textContent = text;
+  }
+  function applyCustomTags(records, label) {
+    const prev = state.customTags;
+    const commit = (rec) => {
+      state.customTags = rec; save();
+      setTags(rec ? buildCustom(rec) : BASE_TAGS.slice());
+      selectedRow = null; renderTags(); renderTagSummary(); renderTray(); fillTagList();
+      $('#tagSource').textContent = rec ? `Project · ${TAGS.length} tags` : 'Baseline';
+    };
+    commit(records);
+    undoToast(label, () => { commit(prev); setImpMsg('', ''); });
+  }
+  function tagsTemplate() {
+    const cell = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = [['Tag', 'Description', 'Subsystem', 'Type', 'Range', 'Alarm', 'Priority', 'Modbus'].map(cell).join(',')];
+    [['PT-1101A', 'Pump A suction pressure', 'Pumps', 'AI', '0-25 barg', 'LL 3.0 (trip) · H 17 · HH 19 barg', 'High', ''], ['XS-1101A', 'Pump A run feedback', 'Pumps', 'DI', '1 = Running', 'Unexpected stop raises alarm', 'High', ''], ['HS-1102A', 'Pump A start / stop command', 'Pumps', 'DO', 'Pulse 1 s', 'Permissives enforced in PLC', '', '00001']].forEach((r) => rows.push(r.map(cell).join(',')));
+    return rows.join('\r\n');
+  }
+  function download(name, text, type) {
+    const blob = new Blob(['﻿' + text], { type }); const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function initImporter() {
+    $('#tagSource').textContent = state.customTags && state.customTags.length ? `Project · ${TAGS.length} tags` : 'Baseline';
+    $('#impPick').addEventListener('click', () => $('#impFile').click());
+    $('#impTemplate').addEventListener('click', () => { download('lpg-scada-tag-template.csv', tagsTemplate(), 'text/csv;charset=utf-8'); toast('Template downloaded'); });
+    $('#impReset').addEventListener('click', () => {
+      if (!state.customTags) { setImpMsg('', 'The baseline tag set is already active.'); $('#impMsg').className = 'callout'; return; }
+      applyCustomTags(null, 'Reset to baseline tags'); setImpMsg('ok', 'Baseline tag set restored.');
+    });
+    $('#impFile').addEventListener('change', (e) => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      if (f.size > 1024 * 1024) { setImpMsg('alarm', 'That file is larger than 1 MB. Split it into smaller files.'); return; }
+      const rd = new FileReader();
+      rd.onerror = () => setImpMsg('alarm', 'The file could not be read. Pick it again.');
+      rd.onload = () => {
+        const { errors, out } = parseTagFile(String(rd.result), f.name);
+        if (errors.length) {
+          const shown = errors.slice(0, 5).join(' ') + (errors.length > 5 ? ` …and ${errors.length - 5} more problems.` : '');
+          setImpMsg('alarm', `Nothing was imported. ${shown}`); return;
+        }
+        if (!out.length) { setImpMsg('alarm', 'Nothing was imported. The file has no tag rows.'); return; }
+        applyCustomTags(out, `Loaded ${out.length} project tags`); setImpMsg('ok', `Loaded ${out.length} tags from ${f.name}. The baseline is replaced on this device until you reset.`);
+      };
+      rd.readAsText(f);
+    });
+  }
+
+  /* ---------- FAT / SAT punchlist ---------- */
+  function cleanPunch(x) {
+    if (!x || typeof x !== 'object' || !/^PL-\d{3,}$/.test(String(x.id))) return null;
+    if (!['A', 'B', 'C'].includes(x.cat)) return null;
+    return { id: String(x.id), cat: x.cat, tag: String(x.tag || '').slice(0, 40), issue: String(x.issue || '').slice(0, 500), owner: String(x.owner || '').slice(0, 60), status: x.status === 'closed' ? 'closed' : 'open', ts: Number(x.ts) || Date.now(), closedTs: Number(x.closedTs) || 0 };
+  }
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const fmtTs = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+  const pFilter = { status: 'all', cat: 'all' };
+  function visiblePunch() { return state.punch.filter((x) => (pFilter.status === 'all' || x.status === pFilter.status) && (pFilter.cat === 'all' || x.cat === pFilter.cat)); }
+  function renderPunch() {
+    const body = $('#pBody'); if (!body) return;
+    const rows = visiblePunch(), total = state.punch.length;
+    body.innerHTML = rows.map((x) => `<tr data-id="${x.id}" class="${x.status === 'closed' ? 'is-closed' : ''}">
+      <td data-label="ID" class="mono">${x.id}</td>
+      <td data-label="Cat"><span class="badge ${x.cat === 'A' ? 'badge-trip' : x.cat === 'B' ? 'badge-caution' : 'badge-info'}">${x.cat}</span></td>
+      <td data-label="Tag" class="mono">${x.tag ? (TAGS.some((t) => t.tag === x.tag) ? `<a href="#/tags/${encodeURIComponent(x.tag)}">${esc(x.tag)}</a>` : esc(x.tag)) : '—'}</td>
+      <td data-label="Issue">${esc(x.issue)}</td>
+      <td data-label="Owner">${esc(x.owner) || '—'}</td>
+      <td data-label="Status"><button type="button" class="btn p-status" data-p-toggle="${x.id}" aria-label="${x.id} is ${x.status}. Mark as ${x.status === 'open' ? 'closed' : 'open'}">${x.status === 'open' ? 'Open' : 'Closed'}</button></td>
+      <td data-label="Timestamp" class="mono num">${fmtTs(x.ts)}${x.closedTs ? `<br><span class="caption">closed ${fmtTs(x.closedTs)}</span>` : ''}</td>
+      <td data-label=""><button type="button" class="icon-btn" data-p-del="${x.id}" aria-label="Delete ${x.id}">${icon('trash', 'icon')}</button></td></tr>`).join('');
+    const openA = state.punch.filter((x) => x.cat === 'A' && x.status === 'open').length;
+    $('#pCount').textContent = total ? `Showing ${rows.length} of ${total} items · ${state.punch.filter((x) => x.status === 'open').length} open · ${openA} open Category A` : '';
+    const filtered = pFilter.status !== 'all' || pFilter.cat !== 'all';
+    const none = rows.length === 0;
+    $('#pEmpty').hidden = !none; $('#pWrap').hidden = none;
+    if (none) {
+      $('#pEmptyTitle').textContent = total ? 'No items match these filters' : 'No punch items yet';
+      $('#pEmptyText').textContent = total ? 'Clear the filters to see every item.' : 'Log defects as you find them during FAT, IFAT and SAT. Category A items must be closed before handover.';
+      $('#pReset').hidden = !(total && filtered);
+    }
+  }
+  function fillTagList() {
+    const dl = $('#pTagList'); if (dl) dl.innerHTML = TAGS.slice(0, 600).map((t) => `<option value="${esc(t.tag)}"></option>`).join('');
+  }
+  function punchSignoff() {
+    const P = state.punch;
+    if (!P.length) return '<p>No punch items recorded.</p>';
+    const cnt = (c, s) => P.filter((x) => x.cat === c && x.status === s).length;
+    const sum = `<p><strong>Open</strong> — A: ${cnt('A', 'open')} · B: ${cnt('B', 'open')} · C: ${cnt('C', 'open')} &nbsp; <strong>Closed</strong> — A: ${cnt('A', 'closed')} · B: ${cnt('B', 'closed')} · C: ${cnt('C', 'closed')}</p>`;
+    return `${sum}<table><thead><tr><th>ID</th><th>Cat</th><th>Tag</th><th>Issue</th><th>Owner</th><th>Status</th><th>Raised</th><th>Closed</th></tr></thead><tbody>${[...P].reverse().map((x) => `<tr><td>${x.id}</td><td>${x.cat}</td><td>${esc(x.tag) || '—'}</td><td>${esc(x.issue)}</td><td>${esc(x.owner) || '—'}</td><td class="so-status">${x.status === 'open' ? 'OPEN' : 'Closed'}</td><td>${fmtTs(x.ts)}</td><td>${x.closedTs ? fmtTs(x.closedTs) : '—'}</td></tr>`).join('')}</tbody></table>`;
+  }
+  function initPunch() {
+    fillTagList(); renderPunch();
+    const form = $('#pForm'), issue = $('#pIssue'), err = $('#pErr');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = issue.value.trim();
+      if (!text) { fieldError(issue, err, 'Describe the issue so the item can be closed out later.'); issue.focus(); return; }
+      fieldError(issue, err, '');
+      state.punchSeq = (state.punchSeq || 0) + 1;
+      const item = { id: `PL-${String(state.punchSeq).padStart(3, '0')}`, cat: $('#pCat').value, tag: $('#pTag').value.trim().slice(0, 40), issue: text.slice(0, 500), owner: $('#pOwner').value.trim().slice(0, 60), status: 'open', ts: Date.now(), closedTs: 0 };
+      state.punch.unshift(item); save(); renderPunch();
+      issue.value = ''; $('#pTag').value = ''; toast(`${item.id} added`); issue.focus();
+    });
+    $('#pBody').addEventListener('click', (e) => {
+      const t = e.target.closest('[data-p-toggle]'), d = e.target.closest('[data-p-del]');
+      if (t) {
+        const x = state.punch.find((p) => p.id === t.dataset.pToggle); if (!x) return;
+        x.status = x.status === 'open' ? 'closed' : 'open'; x.closedTs = x.status === 'closed' ? Date.now() : 0; save(); renderPunch();
+        const nb = $(`[data-p-toggle="${x.id}"]`); if (nb) nb.focus(); announce(`${x.id} ${x.status}`);
+      } else if (d) {
+        const i = state.punch.findIndex((p) => p.id === d.dataset.pDel); if (i < 0) return;
+        const [gone] = state.punch.splice(i, 1); save(); renderPunch();
+        undoToast(`${gone.id} deleted`, () => { state.punch.splice(Math.min(i, state.punch.length), 0, gone); save(); renderPunch(); });
+      }
+    });
+    const clear = () => { pFilter.status = 'all'; pFilter.cat = 'all'; $('input[name="pStatus"][value="all"]').checked = true; $('input[name="pCatF"][value="all"]').checked = true; renderPunch(); };
+    $$('input[name="pStatus"]').forEach((r) => r.addEventListener('change', () => { pFilter.status = r.value; renderPunch(); }));
+    $$('input[name="pCatF"]').forEach((r) => r.addEventListener('change', () => { pFilter.cat = r.value; renderPunch(); }));
+    $('#pClearF').addEventListener('click', clear); $('#pReset').addEventListener('click', clear);
+    $('#pCsv').addEventListener('click', exportPunch);
+  }
+  function exportPunch() {
+    const cell = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = [['ID', 'Category', 'Tag', 'Issue', 'Owner', 'Status', 'Raised', 'Closed'].map(cell).join(',')];
+    state.punch.forEach((x) => rows.push([x.id, x.cat, x.tag, x.issue, x.owner, x.status, fmtTs(x.ts), x.closedTs ? fmtTs(x.closedTs) : ''].map(cell).join(',')));
+    download('lpg-scada-punchlist.csv', rows.join('\r\n'), 'text/csv;charset=utf-8'); toast(`Exported ${state.punch.length} punch items`);
+  }
+
+  /* ---------- Cause & Effect matrix ---------- */
+  const CE_COLS = [['P-101A', 'Pump A trip'], ['P-101B', 'Pump B trip'], ['XV-2101', 'Inlet ESD valve close'], ['XV-2102', 'Outlet ESD valve close'], ['FV-3101', 'Export valve close'], ['FV-1101', 'Min-flow valve open'], ['XV-4101', 'Water deluge'], ['Horn', 'F&G / ESD horn and beacon'], ['SCADA', 'SCADA alarm']];
+  /* T = trip / close / stop, A = alarm, X = other action, . = none */
+  const CE_ROWS = [
+    ['HS-4101', 'ESD push button operated', 'TTTTT..AA'],
+    ['XS-4102', 'ESD level 2 / unit shutdown', 'TTTTT..AA'],
+    ['AT-4101', 'LEL HH 40 % (pump area)', 'TTTTT..AA'],
+    ['AT-4101', 'LEL H 20 % (pump area)', '.......AA'],
+    ['AT-4201', 'H2S alarm (client HSE limits)', '.......AA'],
+    ['BE-4101', 'Flame detected (voted by F&G)', 'TTTTT.XAA'],
+    ['LSHH-2101', 'TK-201 high-high level switch', '..T.....A'],
+    ['LT-2101', 'TK-201 level LL', '........A'],
+    ['PT-1101A', 'Pump A suction pressure LL 3.0 barg', 'T.......A'],
+    ['PT-1101B', 'Pump B suction pressure LL 3.0 barg', '.T......A'],
+    ['PT-1102A', 'Pump A discharge pressure HH 34 barg', 'T.......A'],
+    ['PT-1102B', 'Pump B discharge pressure HH 34 barg', '.T......A'],
+    ['VT-1101A', 'Pump A vibration HH 11.2 mm/s', 'T.......A'],
+    ['TT-1102A', 'Pump A bearing temperature HH 95 °C', 'T.......A'],
+    ['LSL-1101A', 'Pump A seal pot level low (delayed)', 'T.......A'],
+    ['XA-1101A', 'Pump A motor fault / overload', 'T.......A'],
+    ['FT-1101', 'Header flow low for 30 s', 'TT...X..A'],
+    ['ZSC-2102', 'Outlet valve closed with pump running', 'TT......A'],
+    ['COM-PLC01', 'Pumping PLC link lost', '........A'],
+    ['COM-SW01', 'Network ring open', '........A'],
+    ['COM-UPS1', 'UPS on battery', '........A']
+  ].map((r) => [r[0], r[1], r[2].length === 9 ? r[2] : r[2].padEnd(9, '.')]);
+  const CE_KIND = { T: ['Trip', 'ce-t'], A: ['Alarm', 'ce-a'], X: ['X', 'ce-x'], '.': ['', 'ce-n'] };
+  function initCE() {
+    const table = $('#ceTable'); if (!table) return;
+    const head = `<thead><tr><th scope="col" class="ce-corner">Initiator ↓ · Final element →</th>${CE_COLS.map((c, ci) => `<th scope="col" data-c="${ci}" class="ce-col"><span class="mono">${esc(c[0])}</span><span class="ce-sub">${esc(c[1])}</span></th>`).join('')}</tr></thead>`;
+    const body = `<tbody>${CE_ROWS.map((r, ri) => `<tr data-r="${ri}"><th scope="row" data-r="${ri}" class="ce-row"><span class="mono">${esc(r[0])}</span><span class="ce-sub">${esc(r[1])}</span></th>${CE_COLS.map((c, ci) => { const k = CE_KIND[r[2][ci]]; return `<td data-r="${ri}" data-c="${ci}" class="ce-cell ${k[1]}" tabindex="${ri === 0 && ci === 0 ? 0 : -1}">${k[0] ? k[0] : '<span aria-hidden="true">·</span><span class="visually-hidden">No action</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
+    table.innerHTML = head + body;
+    const detail = $('#ceDetail'); let pinned = null;
+    const clear = () => $$('.ce-hl, .ce-hl-x', table).forEach((e) => e.classList.remove('ce-hl', 'ce-hl-x'));
+    function hl(r, c) {
+      clear(); if (r == null) return;
+      $$(`[data-r="${r}"]`, table).forEach((e) => e.classList.add('ce-hl'));
+      $$(`[data-c="${c}"]`, table).forEach((e) => e.classList.add('ce-hl'));
+      const cell = $(`td[data-r="${r}"][data-c="${c}"]`, table); if (cell) cell.classList.add('ce-hl-x');
+    }
+    function describe(r, c) {
+      const row = CE_ROWS[r], col = CE_COLS[c], ch = row[2][c], k = CE_KIND[ch];
+      const eff = ch === '.' ? 'No direct action.' : ch === 'T' ? 'Trip / close / stop.' : ch === 'A' ? 'Alarm only.' : 'Command action.';
+      detail.innerHTML = `<p style="margin:0"><strong>${esc(row[0])}</strong> ${esc(row[1])} → <strong>${esc(col[0])}</strong> ${esc(col[1])}: <span class="ce-cell ${k[1]} inline">${k[0] || 'None'}</span> ${eff} ${TAGS.some((t) => t.tag === row[0]) ? `<a href="#/tags/${encodeURIComponent(row[0])}">Open ${esc(row[0])} in the tag matrix →</a>` : ''}</p>`;
+    }
+    table.addEventListener('pointerover', (e) => { const td = e.target.closest('td.ce-cell'); if (td && e.pointerType !== 'touch') hl(+td.dataset.r, +td.dataset.c); });
+    table.addEventListener('pointerleave', () => { if (pinned) hl(pinned.r, pinned.c); else clear(); });
+    table.addEventListener('click', (e) => { const td = e.target.closest('td.ce-cell'); if (!td) return; pinned = { r: +td.dataset.r, c: +td.dataset.c }; hl(pinned.r, pinned.c); describe(pinned.r, pinned.c); td.focus({ preventScroll: true }); });
+    table.addEventListener('focusin', (e) => { const td = e.target.closest('td.ce-cell'); if (!td) return; $$('td[tabindex="0"]', table).forEach((x) => { x.tabIndex = -1; }); td.tabIndex = 0; pinned = { r: +td.dataset.r, c: +td.dataset.c }; hl(pinned.r, pinned.c); describe(pinned.r, pinned.c); });
+    table.addEventListener('keydown', (e) => {
+      const td = e.target.closest('td.ce-cell'); if (!td) return;
+      let r = +td.dataset.r, c = +td.dataset.c;
+      if (e.key === 'ArrowRight') c++; else if (e.key === 'ArrowLeft') c--; else if (e.key === 'ArrowDown') r++; else if (e.key === 'ArrowUp') r--; else if (e.key === 'Home') c = 0; else if (e.key === 'End') c = CE_COLS.length - 1; else return;
+      e.preventDefault(); r = Math.max(0, Math.min(CE_ROWS.length - 1, r)); c = Math.max(0, Math.min(CE_COLS.length - 1, c));
+      const nx = $(`td[data-r="${r}"][data-c="${c}"]`, table); if (nx) { nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    });
+  }
+
+  /* ---------- glossary popovers ---------- */
+  const GLOSS = {
+    isa101: ['ISA-101', 'HMI standard for process automation. Defines the HMI philosophy, a four-level display hierarchy and a grey base where colour is reserved for abnormal states and never used alone.'],
+    isa182: ['ISA-18.2', 'Alarm management lifecycle standard: philosophy, rationalization, priorities, shelving and KPIs. Every alarm needs a cause, a consequence and a required operator action.'],
+    npsh: ['NPSH', 'Net positive suction head. NPSH available must exceed NPSH required with a margin or the pump cavitates. For LPG the liquid is near its boiling point, so monitor the sub-cooling margin over vapour pressure.'],
+    sil2: ['SIL-2', 'Safety Integrity Level 2 (IEC 61508 / 61511): a safety function that reduces risk by a factor of 100 to 1000 (PFDavg 0.001 to 0.01 in low-demand mode). Delivered by the SIS, not by SCADA.'],
+    hart: ['HART', 'Digital communication superimposed on the 4–20 mA signal. Carries device status and diagnostics without disturbing the analogue value. Needs roughly 250 Ω in the loop.'],
+    fc0304: ['Modbus FC03 / FC04', 'FC03 reads holding registers (4x area: setpoints, AO). FC04 reads input registers (3x area: AI values, totals). Both return 16-bit registers; a Float32 uses two consecutive registers.']
+  };
+  const GLOSS_RE = /\b(ISA-101|ISA-18\.2|NPSH|HART)\b/;
+  const GLOSS_KEY = { 'ISA-101': 'isa101', 'ISA-18.2': 'isa182', NPSH: 'npsh', HART: 'hart' };
+  function initGloss() {
+    const hasPopover = 'popover' in HTMLElement.prototype;
+    Object.keys(GLOSS).forEach((k) => {
+      const d = document.createElement('div'); d.id = `g-${k}`; d.className = 'gloss-pop'; d.setAttribute('role', 'note');
+      if (hasPopover) d.setAttribute('popover', 'auto');
+      d.innerHTML = `<strong>${esc(GLOSS[k][0])}</strong><p>${esc(GLOSS[k][1])}</p>`; document.body.appendChild(d);
+    });
+    // wrap the first occurrence of each term per view
+    $$('.view').forEach((view) => {
+      const done = new Set();
+      const walker = document.createTreeWalker(view, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && !n.parentElement.closest('a, button, h1, h2, h3, h4, summary, label, code, kbd, svg, script, style, textarea, select, option, th, .gloss, .tags-table, .hero') && GLOSS_RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+      const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach((n) => {
+        const m = n.nodeValue.match(GLOSS_RE); if (!m || done.has(m[1])) return; done.add(m[1]);
+        const i = m.index, after = n.splitText(i); after.nodeValue = after.nodeValue.slice(m[1].length);
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'gloss'; b.dataset.gloss = GLOSS_KEY[m[1]]; b.textContent = m[1];
+        n.parentNode.insertBefore(b, after);
+      });
+    });
+    $$('.gloss').forEach((b) => { b.setAttribute('aria-haspopup', 'true'); if (hasPopover) b.setAttribute('popovertarget', `g-${b.dataset.gloss}`); });
+    let last = null;
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('.gloss'); if (!b) return; last = b;
+      if (!hasPopover) toast(`${GLOSS[b.dataset.gloss][0]}: ${GLOSS[b.dataset.gloss][1]}`, { timeout: 8000 });
+    }, true);
+    const place = (pop) => {
+      if (!last) return;
+      const r = last.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      const w = Math.min(320, vw - 16);
+      pop.style.cssText = `position:fixed;inset:auto;margin:0;width:${w}px;left:${Math.max(8, Math.min(r.left, vw - w - 8))}px;top:${r.bottom + 6}px`;
+      const h = pop.getBoundingClientRect().height;
+      if (r.bottom + 6 + h > vh - 8 && r.top - h - 6 > 8) pop.style.top = `${r.top - h - 6}px`;
+    };
+    $$('.gloss-pop').forEach((pop) => pop.addEventListener('toggle', (e) => { if (e.newState === 'open') place(pop); }));
+  }
+
+  /* ---------- reading progress rail + sticky context pill ---------- */
+  function initReading() {
+    const bar = $('#readBar'), pill = $('#ctxPill'), ctx = $('#ctxText');
+    const native = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
+    if (!native) document.documentElement.classList.add('js-progress');
+    let ticking = false;
+    const headerH = () => (($('.app-header') || { offsetHeight: 56 }).offsetHeight) + 8;
+    function context() {
+      const v = currentView(), view = $(`#view-${v}`); if (!view || v === 'home') return '';
+      const top = headerH() + 40, title = view.dataset.title.replace(/&amp;/g, '&');
+      if (v === 'checklists') {
+        let cur = null; $$('details.phase', view).forEach((d) => { if (!d.hidden && d.getBoundingClientRect().top <= top) cur = d; });
+        if (!cur) return '';
+        return `${$('.ph-title', cur).firstChild.textContent.trim()} · ${$('[data-ph-count]', cur).textContent}`;
+      }
+      let h = null; $$('h2, h3', view).forEach((el) => { if (!el.closest('.view-head') && el.getBoundingClientRect().top <= top) h = el; });
+      return h && h.textContent.trim() !== title.replace(/^\d+ /, '') ? `${title} › ${h.textContent.trim()}` : title;
+    }
+    function update() {
+      ticking = false;
+      const de = document.documentElement, max = de.scrollHeight - window.innerHeight, p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      if (!native) bar.style.transform = `scaleX(${p})`;
+      bar.dataset.p = p.toFixed(3);
+      const text = window.scrollY > 240 ? context() : '';
+      pill.hidden = !text; if (text && ctx.textContent !== text) ctx.textContent = text;
+    }
+    window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    window.addEventListener('hashchange', () => requestAnimationFrame(update)); window.addEventListener('resize', update);
+    update();
+  }
+
+  /* ---------- App info & diagnostics ---------- */
+  function swVersion() {
+    return new Promise((resolve) => {
+      if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) { resolve(null); return; }
+      const on = (e) => { if (e.data && e.data.type === 'VERSION') { navigator.serviceWorker.removeEventListener('message', on); resolve(e.data.version); } };
+      navigator.serviceWorker.addEventListener('message', on);
+      navigator.serviceWorker.controller.postMessage({ type: 'GET_VERSION' });
+      setTimeout(() => { navigator.serviceWorker.removeEventListener('message', on); resolve(null); }, 1500);
+    });
+  }
+  async function cacheCount() {
+    if (!('caches' in window)) return null;
+    try {
+      const names = (await caches.keys()).filter((k) => k.startsWith('lpg-scada-guide-'));
+      let n = 0; for (const k of names) n += (await (await caches.open(k)).keys()).length;
+      return { n, names };
+    } catch (e) { return null; }
+  }
+  function storageBytes() {
+    let total = 0, app = 0;
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), v = localStorage.getItem(k) || ''; const b = (k.length + v.length) * 2; total += b; if (k === KEY) app = b; } } catch (e) { return null; }
+    return { total, app };
+  }
+  const kb = (b) => (b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} KB`);
+  async function renderInfo() {
+    const dl = $('#infoList');
+    dl.innerHTML = '<div><dt>Status</dt><dd>Reading…</dd></div>';
+    const [ver, cc] = await Promise.all([swVersion(), cacheCount()]);
+    const sb = storageBytes(); let est = null;
+    try { if (navigator.storage && navigator.storage.estimate) est = await navigator.storage.estimate(); } catch (e) { /* ignore */ }
+    const mode = window.matchMedia('(display-mode: window-controls-overlay)').matches ? 'Window controls overlay' : isStandalone() ? 'Standalone app' : 'Browser tab';
+    const rows = [
+      ['App version', APP_VERSION],
+      ['Service worker', ver ? `${ver} (active, controlling this page)` : ('serviceWorker' in navigator ? 'Not controlling this page yet (reload once after the first visit)' : 'Not supported')],
+      ['Cached assets', cc ? `${cc.n} files · ${cc.names.join(', ')}` : 'Unavailable'],
+      ['Local storage used', sb ? `${kb(sb.total)} total · ${kb(sb.app)} by this app (browsers allow about 5 MB)` : 'Unavailable (storage blocked)'],
+      ['Device storage', est && est.quota ? `${kb(est.usage || 0)} of ${(est.quota / 1048576).toFixed(0)} MB quota` : 'Not reported'],
+      ['Wake Lock', wakeSupported ? (wakeWanted ? 'Supported · screen kept awake' : 'Supported · off') : 'Not supported by this browser'],
+      ['Display mode', mode],
+      ['Connection', navigator.onLine ? 'Online' : 'Offline'],
+      ['Tag set', state.customTags && state.customTags.length ? `Project list · ${TAGS.length} tags` : `Baseline · ${TAGS.length} tags`],
+      ['Punch items · pins', `${state.punch.length} · ${state.pins.length}`]
+    ];
+    dl.innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd class="num">${esc(v)}</dd></div>`).join('');
+  }
+  function openInfo() { const d = $('#infoDialog'); if (!d.open) d.showModal(); $('#infoMsg').textContent = ''; renderInfo(); }
+  async function checkUpdates() {
+    const msg = $('#infoMsg'), btn = $('#infoCheck');
+    if (!swReg) { msg.textContent = 'The service worker is not registered on this page, so there is nothing to update.'; return; }
+    if (!navigator.onLine) { msg.textContent = 'You are offline. Connect to check for a newer version.'; return; }
+    btn.disabled = true; msg.textContent = 'Checking…';
+    try { await swReg.update(); } catch (e) { msg.textContent = 'Could not reach the server. Try again when the connection is stable.'; btn.disabled = false; return; }
+    await new Promise((r) => setTimeout(r, 600));
+    if (swReg.waiting || swReg.installing) { msg.textContent = 'A new version has been downloaded. Use Reload in the notification to switch.'; if (swReg.waiting) showUpdateToast(swReg.waiting); }
+    else msg.textContent = `You are on the latest version (${APP_VERSION}).`;
+    btn.disabled = false; renderInfo();
+  }
+
+  /* ---------- keyboard shortcuts and row navigation ---------- */
+  function navRows() {
+    const v = currentView();
+    if (v === 'checklists') return $$('.task', $('#ckList')).filter((li) => !li.hidden);
+    if (v === 'tags') return $$('#tagBody tr').filter((tr) => !tr.hidden);
+    return [];
+  }
+  function focusRow(row) {
+    const d = row.closest('details'); if (d && !d.open) d.open = true;
+    row.focus({ preventScroll: true }); row.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    if (row.matches('#tagBody tr')) selectTagRow(row, railActive());
+    if (row.classList.contains('task')) { state.last = row.id; save(); }
+  }
+  function initKeys() {
+    $('#keysBtn').addEventListener('click', () => $('#keysDialog').showModal());
+    document.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.isContentEditable) return;
+      if (document.querySelector('dialog[open]')) return;
+      const k = e.key;
+      if (k === '?') { e.preventDefault(); $('#keysDialog').showModal(); return; }
+      if (k === 't' || k === 'T') { e.preventDefault(); const n = THEME_NEXT[state.theme] || 'system'; setTheme(n); toast(`Theme: ${THEME_NAME[n]}`); return; }
+      const rows = navRows(); if (!rows.length) return;
+      const cur = rows.findIndex((r) => r === t || r.contains(t));
+      const down = k === 'j' || k === 'J' || (k === 'ArrowDown' && cur >= 0), up = k === 'k' || k === 'K' || (k === 'ArrowUp' && cur >= 0);
+      if (down || up) { e.preventDefault(); const i = cur < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, cur + (down ? 1 : -1))); focusRow(rows[i]); return; }
+      if (k === ' ' && t.classList && t.classList.contains('task')) { e.preventDefault(); $('input[type="checkbox"]', t).click(); return; }
+      if (k === 'Enter' && t.matches && t.matches('#tagBody tr')) { e.preventDefault(); selectTagRow(t, true); }
+    });
+  }
+
+  function initV12() {
+    state.pins = Array.isArray(state.pins) ? state.pins : []; state.punch = (Array.isArray(state.punch) ? state.punch : []).map(cleanPunch).filter(Boolean);
+    $$('input[name="density"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) setDensity(r.value); }));
+    applyDensity(state.density);
+    $$('.stat-chips').forEach((el) => el.classList.add('chip-strip'));
+    $$('.seg[aria-label="Filter tasks by status"]').forEach((el) => el.classList.add('chip-strip'));
+    initCopy(); initPunch(); initCE(); initGloss(); initReading(); initKeys(); renderTray(); fadeStrips();
+    window.addEventListener('resize', debounce(fadeStrips, 120));
+    window.addEventListener('hashchange', () => setTimeout(fadeStrips, 60));
+    $('#infoBtn').addEventListener('click', openInfo); $('#infoCheck').addEventListener('click', checkUpdates);
+    $('#appVersion').textContent = APP_VERSION;
+    ACTIONS.push(
+      { title: 'Density: Compact', hint: 'Tighter rows and cards for desktop scanning', kw: 'density compact dense tight', icon: 'table', run: () => setDensity('compact') },
+      { title: 'Density: Standard', hint: 'Default spacing', kw: 'density standard default', icon: 'table', run: () => setDensity('standard') },
+      { title: 'Density: Field', hint: '52 px touch targets', kw: 'density field glove touch large', icon: 'field', run: () => setDensity('field') },
+      { title: 'Keyboard shortcuts', hint: 'Cheat sheet (?)', kw: 'keyboard shortcuts help keys cheat sheet', icon: 'help', run: () => $('#keysDialog').showModal() },
+      { title: 'App info & storage diagnostics', hint: 'Version, cache, storage, wake lock', kw: 'app info diagnostics storage cache version health about', icon: 'info', run: openInfo },
+      { title: 'Check for updates', hint: 'Look for a newer app version', kw: 'update version refresh service worker', icon: 'reset', run: () => { openInfo(); setTimeout(checkUpdates, 150); } },
+      { title: 'Add punch item', hint: 'Log a FAT / SAT defect', kw: 'punch punchlist defect issue add', icon: 'flag', run: () => { location.hash = '#/punch'; setTimeout(() => $('#pIssue').focus(), 150); } },
+      { title: 'Export punchlist CSV', hint: 'Download all punch items', kw: 'punch punchlist export csv download', icon: 'download', run: exportPunch },
+      { title: 'Download tag CSV template', hint: 'Layout for importing project tags', kw: 'tag template csv import project io list', icon: 'download', run: () => { download('lpg-scada-tag-template.csv', tagsTemplate(), 'text/csv;charset=utf-8'); toast('Template downloaded'); } },
+      { title: 'Reset tags to baseline', hint: 'Discard an imported project tag list', kw: 'reset baseline tags import', icon: 'reset', run: () => { location.hash = '#/tags'; setTimeout(() => $('#impReset').click(), 150); } }
+    );
+  }
+
+  /* ============================================================
    * 14. Boot
    * ============================================================ */
   function init() {
-    applyTheme(state.theme);
+    applyTheme(state.theme); applyDensity(state.density);
     if (canTransition()) document.documentElement.classList.add('has-vt');
     window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => document.documentElement.classList.toggle('has-vt', canTransition()));
     $('#themeBtn').addEventListener('click', () => { const n = THEME_NEXT[state.theme] || 'system'; setTheme(n); toast(`Theme: ${THEME_NAME[n]}`); });
     $$('input[name="theme"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) setTheme(r.value); }));
     assignIds();
     initNav(); initDialogs(); initChecklists(); initTags(); initHome(); initScaler(); initBits(); initFloat(); initPalette(); initInspector(); initZoom(); initWake();
+    initV12();
     $('#onboardBanner').hidden = !!state.onboarded;
     initInstall(); initConnectivity(); initSW();
     route();
