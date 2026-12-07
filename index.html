@@ -32,7 +32,7 @@
 <meta name="twitter:image" content="https://esp046-cyber.github.io/LPG-Pumping-and-Monitoring-System/images/og-image.png">
 <script>
 /* apply saved theme before first paint to avoid a flash */
-try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.theme === 'light' || s.theme === 'dark' || s.theme === 'field') document.documentElement.setAttribute('data-theme', s.theme); } catch (e) {}
+try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.theme === 'light' || s.theme === 'dark' || s.theme === 'field') document.documentElement.setAttribute('data-theme', s.theme); if (s.density === 'compact' || s.density === 'field') document.documentElement.setAttribute('data-density', s.density); } catch (e) {}
 </script>
 <link rel="stylesheet" href="./css/styles.css">
 <noscript><style>.js-only{display:none!important}</style></noscript>
@@ -77,6 +77,11 @@ try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.the
 <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M8 11h6"/></symbol>
 <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6"/><path d="M20 9a8 8 0 0 0-14-3L4 10M4 15a8 8 0 0 0 14 3l2-4"/></symbol>
 <symbol id="i-awake" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17v.01"/></symbol>
 <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
 </defs>
 </svg>
@@ -96,6 +101,8 @@ try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.the
     <button type="button" class="icon-btn js-only" id="themeBtn" aria-label="Theme: System. Activate to change."><svg class="icon" id="themeIcon"><use href="#i-auto"/></svg></button>
   </div>
 </header>
+<div class="read-rail" aria-hidden="true"><span id="readBar"></span></div>
+<div class="ctx-pill" id="ctxPill" aria-hidden="true" hidden><span id="ctxText"></span></div>
 
 <div class="shell">
   <aside class="sidebar" id="sidebar" aria-label="Guide navigation">
@@ -119,8 +126,14 @@ try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.the
       <ul class="nav-list">
         <li><a class="nav-link" href="#/checklists" data-nav="checklists"><svg class="icon"><use href="#i-check"/></svg><span class="nav-label">Checklists</span></a></li>
         <li><a class="nav-link" href="#/tags" data-nav="tags"><svg class="icon"><use href="#i-table"/></svg><span class="nav-label">I/O tag &amp; alarm matrix</span></a></li>
+        <li><a class="nav-link" href="#/ce" data-nav="ce"><svg class="icon"><use href="#i-grid"/></svg><span class="nav-label">Cause &amp; effect matrix</span></a></li>
+        <li><a class="nav-link" href="#/punch" data-nav="punch"><svg class="icon"><use href="#i-flag"/></svg><span class="nav-label">FAT / SAT punchlist</span></a></li>
         <li><a class="nav-link" href="#/tools" data-nav="tools"><svg class="icon"><use href="#i-tools"/></svg><span class="nav-label">4–20 mA &amp; Modbus</span></a></li>
       </ul>
+    </nav>
+    <nav class="side-tray js-only" id="sideTrayNav" aria-label="Pinned items" hidden>
+      <p class="nav-title">Pinned</p>
+      <ul class="nav-list" id="sideTray"></ul>
     </nav>
     <div class="sidebar-foot">
       <div class="seg js-only" role="radiogroup" aria-label="Theme">
@@ -129,6 +142,12 @@ try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.the
         <label><input type="radio" name="theme" value="field"><span>Field</span></label>
         <label><input type="radio" name="theme" value="system" checked><span>System</span></label>
       </div>
+      <div class="seg js-only" role="radiogroup" aria-label="Density">
+        <label><input type="radio" name="density" value="compact"><span>Compact</span></label>
+        <label><input type="radio" name="density" value="standard" checked><span>Standard</span></label>
+        <label><input type="radio" name="density" value="field"><span>Field</span></label>
+      </div>
+      <div class="btn-row js-only"><button type="button" class="btn" id="infoBtn"><svg class="icon icon-sm"><use href="#i-info"/></svg><span class="btn-label">App info</span></button><button type="button" class="btn" id="keysBtn" aria-keyshortcuts="?"><svg class="icon icon-sm"><use href="#i-help"/></svg><span class="btn-label">Shortcuts</span></button></div>
       <button type="button" class="btn js-only" id="installBtn"><svg class="icon icon-sm"><use href="#i-install"/></svg><span class="btn-label">Install app</span></button>
       <button type="button" class="btn collapse-btn js-only" id="collapseBtn" aria-pressed="false"><svg class="icon icon-sm"><use href="#i-chev"/></svg><span class="btn-label">Collapse menu</span></button>
     </div>
@@ -197,6 +216,11 @@ try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.the
       <div class="stat-chips" id="tagSubChips" aria-label="Tags by subsystem"></div>
       <div class="stat-chips" id="tagTypeChips" aria-label="Tags by signal type"></div>
     </article>
+    <article class="card b-tray" aria-labelledby="h-tray">
+      <h2 class="card-title" id="h-tray" style="font-size:1rem">Active shift tray <span class="badge badge-lpg" id="trayCount">0</span></h2>
+      <ul class="tray-list" id="trayList" aria-label="Pinned items"></ul>
+      <p class="caption" id="trayEmpty" style="margin:0">Nothing pinned yet. Use the star buttons on a tag, a diagram node or a checklist phase to keep it one tap away.</p>
+    </article>
     <article class="card b-stat" aria-labelledby="h-stat">
       <h2 class="card-title" id="h-stat" style="font-size:1rem">Field status</h2>
       <div class="btn-row">
@@ -216,6 +240,16 @@ try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.the
     <a class="card link-card" href="#/alarms"><svg class="icon"><use href="#i-alarm"/></svg><span><strong>06 · Alarm management</strong><small>ISA-18.2 priorities, delays, shelving</small></span></a>
     <a class="card link-card" href="#/historian"><svg class="icon"><use href="#i-hist"/></svg><span><strong>07 · Historian &amp; reports</strong><small>Archiving, totalizers, shift reports</small></span></a>
     <a class="card link-card" href="#/testing"><svg class="icon"><use href="#i-test"/></svg><span><strong>08 · FAT / IFAT / SAT</strong><small>Loop checks, C&amp;E, failover, handover</small></span></a>
+  </div>
+  <h3>Standards &amp; terms</h3>
+  <p class="caption" style="margin-top:0">Tap a badge for a short definition.</p>
+  <div class="gloss-row" id="glossRow" role="group" aria-label="Glossary">
+    <button type="button" class="gloss" data-gloss="isa101">ISA-101</button>
+    <button type="button" class="gloss" data-gloss="isa182">ISA-18.2</button>
+    <button type="button" class="gloss" data-gloss="npsh">NPSH</button>
+    <button type="button" class="gloss" data-gloss="sil2">SIL-2</button>
+    <button type="button" class="gloss" data-gloss="hart">HART</button>
+    <button type="button" class="gloss" data-gloss="fc0304">Modbus FC03/04</button>
   </div>
   <h3>Project at a glance</h3>
   <dl class="kv">
@@ -943,24 +977,24 @@ try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.the
   <div class="card no-print">
     <div class="field"><label for="tagQ">Search tags, descriptions, limits</label><input class="search-input" id="tagQ" type="search" inputmode="search" placeholder="e.g. PT-1101, suction, 30011, HH" autocomplete="off" enterkeyhint="search"></div>
     <div class="field"><span class="label" id="subLabel">Subsystem</span>
-      <div class="seg" role="radiogroup" aria-labelledby="subLabel">
-        <label><input type="radio" name="tagSub" value="all" checked><span>All</span></label>
-        <label><input type="radio" name="tagSub" value="Pumps"><span>Pumps</span></label>
-        <label><input type="radio" name="tagSub" value="Tanks"><span>Tanks</span></label>
-        <label><input type="radio" name="tagSub" value="Metering"><span>Metering</span></label>
-        <label><input type="radio" name="tagSub" value="Safety/F&amp;G"><span>Safety/F&amp;G</span></label>
-        <label><input type="radio" name="tagSub" value="Comms"><span>Comms</span></label>
-      </div></div>
+      <div class="seg chip-strip" role="radiogroup" aria-labelledby="subLabel" id="tagSubSeg"></div></div>
     <div class="field"><span class="label" id="typeLabel">Signal type</span>
-      <div class="seg" role="radiogroup" aria-labelledby="typeLabel">
-        <label><input type="radio" name="tagType" value="all" checked><span>All</span></label>
-        <label><input type="radio" name="tagType" value="AI"><span>AI</span></label>
-        <label><input type="radio" name="tagType" value="AO"><span>AO</span></label>
-        <label><input type="radio" name="tagType" value="DI"><span>DI</span></label>
-        <label><input type="radio" name="tagType" value="DO"><span>DO</span></label>
-      </div></div>
+      <div class="seg chip-strip" role="radiogroup" aria-labelledby="typeLabel" id="tagTypeSeg"></div></div>
     <div class="btn-row"><button type="button" class="btn" id="tagCsv"><svg class="icon icon-sm"><use href="#i-download"/></svg>Export CSV</button><button type="button" class="btn" id="tagClear">Clear filters</button></div>
   </div>
+  <details class="card importer no-print" id="tagImporter">
+    <summary><strong>Load project tags &amp; setpoints (CSV / JSON)</strong><span class="badge badge-diag" id="tagSource">Baseline</span></summary>
+    <div class="imp-body">
+      <p>Replace the baseline with the real Turkmenbasi Refinery I/O list. Data is parsed on this device and stored in local storage; nothing is uploaded. Required columns: <span class="mono">Tag</span> and <span class="mono">Type</span> (AI, AO, DI, DO). Optional: Description, Subsystem, Range, Alarm, Priority, Modbus.</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="impPick"><svg class="icon icon-sm"><use href="#i-upload"/></svg>Choose CSV or JSON</button>
+        <button type="button" class="btn" id="impTemplate"><svg class="icon icon-sm"><use href="#i-download"/></svg>Download CSV template</button>
+        <button type="button" class="btn btn-danger" id="impReset"><svg class="icon icon-sm"><use href="#i-reset"/></svg>Reset to baseline</button>
+      </div>
+      <input type="file" id="impFile" accept=".csv,.json,text/csv,application/json" hidden>
+      <div class="callout" id="impMsg" role="status" hidden><svg class="icon"><use href="#i-info"/></svg><div><p id="impMsgText"></p></div></div>
+    </div>
+  </details>
   <p class="caption" id="tagCount" role="status" aria-live="polite">Loading tags…</p>
   <div class="table-wrap" tabindex="0" role="region" aria-label="I/O tag and alarm matrix" id="tagWrap">
     <table class="tags-table">
@@ -968,7 +1002,53 @@ try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.the
       <tbody id="tagBody"></tbody>
     </table>
   </div>
-  <div class="empty" id="tagEmpty" hidden><svg class="icon"><use href="#i-search"/></svg><strong>No tags match</strong><p>Try fewer words, or clear the subsystem and signal-type filters.</p><button type="button" class="btn" id="tagReset">Clear filters</button></div>
+  <div class="empty" id="tagEmpty" hidden><svg class="icon"><use href="#i-search"/></svg><strong>No tags match</strong><p>Try fewer words, or clear the subsystem and signal-type filters.</p><button type="button" class="btn btn-primary" id="tagReset">Clear filters</button></div>
+</section>
+
+<!-- ============ CAUSE & EFFECT ============ -->
+<section class="view" id="view-ce" data-title="Cause &amp; effect matrix" aria-labelledby="h-ce">
+  <header class="view-head"><span class="eyebrow">Field tool</span><h2 id="h-ce">Cause &amp; effect (C&amp;E) matrix</h2><p>Initiators (rows) against final elements and actions (columns). Hover, focus or tap a cell to highlight its row and column.</p></header>
+  <div class="callout caution"><svg class="icon"><use href="#i-warn"/></svg><div><p><strong>Illustrative baseline.</strong> Replace with the approved project C&amp;E and the safety requirement specification. Hardwired ESD actions are executed by the ESD PLC; SCADA shows status and first-out only.</p></div></div>
+  <ul class="ce-legend" aria-label="Legend">
+    <li><span class="ce-cell ce-t">Trip</span> hardwired or logic trip / close / stop</li>
+    <li><span class="ce-cell ce-a">Alarm</span> alarm or annunciation only</li>
+    <li><span class="ce-cell ce-x">X</span> other action (open, start, command)</li>
+  </ul>
+  <div class="ce-wrap" id="ceWrap" tabindex="0" role="region" aria-label="Cause and effect matrix, scrollable"><table class="ce-table" id="ceTable"></table></div>
+  <div class="ce-detail card" id="ceDetail" role="status" aria-live="polite"><p style="margin:0">Select a cell to see the cause and its effect. Use the arrow keys to move between cells.</p></div>
+  <nav class="view-nav no-print" aria-label="Section navigation"><a class="btn" href="#/tags">← Tag matrix</a><a class="btn btn-primary" href="#/punch">Punchlist →</a></nav>
+</section>
+
+<!-- ============ PUNCHLIST ============ -->
+<section class="view" id="view-punch" data-title="FAT / SAT punchlist" aria-labelledby="h-punch">
+  <header class="view-head"><span class="eyebrow">Field tool</span><h2 id="h-punch">FAT / SAT punchlist tracker</h2><p>Log defects found during FAT, IFAT and SAT. Saved on this device, included in the JSON backup and printed in the sign-off report.</p></header>
+  <form class="card no-print" id="pForm" novalidate>
+    <h3>Add punch item</h3>
+    <div class="form-grid">
+      <div class="field"><label for="pCat">Category</label><select id="pCat"><option value="A">A — must close before handover</option><option value="B" selected>B — close within agreed period</option><option value="C">C — cosmetic / observation</option></select></div>
+      <div class="field"><label for="pTag">Tag</label><input id="pTag" class="mono" type="text" list="pTagList" autocomplete="off" spellcheck="false" placeholder="e.g. PT-1101A"><datalist id="pTagList"></datalist></div>
+      <div class="field"><label for="pOwner">Owner</label><input id="pOwner" type="text" autocomplete="off" maxlength="60" placeholder="Name or company"></div>
+    </div>
+    <div class="field"><label for="pIssue">Issue</label><textarea id="pIssue" rows="2" maxlength="500" required placeholder="What is wrong, where, and what is needed to close it"></textarea>
+      <div class="field-error" id="pErr" role="alert" hidden></div></div>
+    <div class="btn-row"><button type="submit" class="btn btn-primary"><svg class="icon icon-sm"><use href="#i-flag"/></svg>Add item</button></div>
+  </form>
+  <div class="card no-print">
+    <div class="field"><span class="label" id="pStLabel">Status</span><div class="seg chip-strip" role="radiogroup" aria-labelledby="pStLabel">
+      <label><input type="radio" name="pStatus" value="all" checked><span>All</span></label><label><input type="radio" name="pStatus" value="open"><span>Open</span></label><label><input type="radio" name="pStatus" value="closed"><span>Closed</span></label></div></div>
+    <div class="field"><span class="label" id="pCatLabel">Category</span><div class="seg chip-strip" role="radiogroup" aria-labelledby="pCatLabel">
+      <label><input type="radio" name="pCatF" value="all" checked><span>All</span></label><label><input type="radio" name="pCatF" value="A"><span>A</span></label><label><input type="radio" name="pCatF" value="B"><span>B</span></label><label><input type="radio" name="pCatF" value="C"><span>C</span></label></div></div>
+    <div class="btn-row"><button type="button" class="btn" id="pCsv"><svg class="icon icon-sm"><use href="#i-download"/></svg>Export CSV</button><button type="button" class="btn" id="pClearF">Clear filters</button></div>
+  </div>
+  <p class="caption" id="pCount" role="status" aria-live="polite"></p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Punchlist" id="pWrap">
+    <table class="tags-table punch-table">
+      <thead><tr><th>ID</th><th>Cat</th><th>Tag</th><th>Issue</th><th>Owner</th><th>Status</th><th>Timestamp</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody id="pBody"></tbody>
+    </table>
+  </div>
+  <div class="empty" id="pEmpty" hidden><svg class="icon"><use href="#i-flag"/></svg><strong id="pEmptyTitle">No punch items yet</strong><p id="pEmptyText"></p><button type="button" class="btn btn-primary" id="pReset" hidden>Clear filters</button></div>
+  <nav class="view-nav no-print" aria-label="Section navigation"><a class="btn" href="#/ce">← C&amp;E matrix</a><a class="btn btn-primary" href="#/tools">Tools →</a></nav>
 </section>
 
 <!-- ============ TOOLS ============ -->
@@ -977,6 +1057,15 @@ try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.the
   <nav aria-label="On this page" class="chips"><a class="btn" href="#/tools/t-scaler">4–20 mA</a><a class="btn" href="#/tools/t-modbus">Modbus reference</a><a class="btn" href="#/tools/t-bits">Bit mask</a><a class="btn" href="#/tools/t-float">Float decoder</a></nav>
 
   <div class="card"><h3>Keep screen awake</h3><p>Stops the display from sleeping during live FAT/SAT loop checks. Turn it off when you finish to save battery.</p><button type="button" class="toggle" data-wake-toggle aria-pressed="false"><span class="knob" aria-hidden="true"></span><span>Keep screen awake</span><span class="state" data-wake-state>OFF</span></button><p class="caption" data-wake-hint style="margin:var(--sp-2) 0 0"></p></div>
+
+  <div class="card" id="t-formulas">
+    <h3>Scaling formulas</h3>
+    <ul class="formulas">
+      <li><span class="mono">EU = LRV + (mA − 4) / 16 × (URV − LRV)</span><button type="button" class="copy-chip" data-copy="EU = LRV + (mA - 4) / 16 * (URV - LRV)" aria-label="Copy formula: engineering value from current"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg><span class="cc-label">Copy</span></button></li>
+      <li><span class="mono">mA = 4 + 16 × (EU − LRV) / (URV − LRV)</span><button type="button" class="copy-chip" data-copy="mA = 4 + 16 * (EU - LRV) / (URV - LRV)" aria-label="Copy formula: current from engineering value"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg><span class="cc-label">Copy</span></button></li>
+      <li><span class="mono">% span = (mA − 4) / 16 × 100</span><button type="button" class="copy-chip" data-copy="% span = (mA - 4) / 16 * 100" aria-label="Copy formula: percent of span"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg><span class="cc-label">Copy</span></button></li>
+    </ul>
+  </div>
 
   <div class="card" id="t-scaler">
     <h3>4–20 mA engineering scaling calculator</h3>
@@ -1082,7 +1171,7 @@ try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.the
   </main>
   <footer class="app-footer">
     <p><strong>2026 LPG Pumping and Monitoring System Working Guide</strong> · Turkmenbasi Refinery · SCADA engineering reference. Baselines are examples; project documents prevail. Data stays on this device.</p>
-    <p><span id="appVersion">v1.1.0</span> · <a href="#/home">Overview</a> · <button type="button" class="btn" id="iosHelpBtn">iPhone / iPad install help</button></p>
+    <p><span id="appVersion">v1.2.0</span> · <a href="#/home">Overview</a> · <button type="button" class="btn" id="iosHelpBtn">iPhone / iPad install help</button></p>
   </footer>
   </div>
 </div>
@@ -1097,6 +1186,37 @@ try { var s = JSON.parse(localStorage.getItem('lpgscada.v1') || '{}'); if (s.the
 
 <div class="toasts" id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
 
+<aside class="rail" id="rail" aria-label="Inspector rail">
+  <div class="rail-head"><h2 id="railTitle">Inspector</h2></div>
+  <div class="rail-body" id="railBody"><p class="caption">Select a tag row or a diagram node to inspect it here. Press <kbd>J</kbd> / <kbd>K</kbd> to move between tag rows.</p></div>
+</aside>
+<dialog id="infoDialog" aria-labelledby="infoTitle">
+  <div class="dlg-head"><h2 id="infoTitle">App info &amp; storage</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="dlg-body">
+    <dl class="kv" id="infoList"></dl>
+    <div class="btn-row"><button type="button" class="btn btn-primary" id="infoCheck"><svg class="icon icon-sm"><use href="#i-reset"/></svg>Check for updates</button></div>
+    <p class="caption" id="infoMsg" role="status" aria-live="polite" style="margin-top:var(--sp-3)"></p>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn" data-close>Done</button></div>
+</dialog>
+<dialog id="keysDialog" aria-labelledby="keysTitle">
+  <div class="dlg-head"><h2 id="keysTitle">Keyboard shortcuts</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  <div class="dlg-body">
+    <dl class="kv keys">
+      <div><dt><kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>/</kbd></dt><dd>Command palette</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>This cheat sheet</dd></div>
+      <div><dt><kbd>J</kbd> / <kbd>↓</kbd></dt><dd>Next checklist task or tag row</dd></div>
+      <div><dt><kbd>K</kbd> / <kbd>↑</kbd></dt><dd>Previous task or tag row</dd></div>
+      <div><dt><kbd>Space</kbd></dt><dd>Tick or untick the focused task</dd></div>
+      <div><dt><kbd>Enter</kbd></dt><dd>Open the focused tag in the inspector</dd></div>
+      <div><dt><kbd>T</kbd></dt><dd>Cycle theme: System, Light, Dark, Field</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move in the C&amp;E matrix</dd></div>
+      <div><dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Diagram zoom in, out, reset</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Close dialogs and popovers</dd></div>
+    </dl>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn btn-primary" data-close>Done</button></div>
+</dialog>
 <dialog id="paletteDialog" aria-label="Command palette">
   <div class="pal-field"><svg class="icon" aria-hidden="true"><use href="#i-command"/></svg>
     <input id="palInput" type="text" role="combobox" aria-expanded="true" aria-controls="palList" aria-autocomplete="list" aria-activedescendant="" aria-label="Command palette: search sections, tags and commands" placeholder="Jump to a section, look up a tag, run a command…" autocomplete="off" spellcheck="false" enterkeyhint="go">

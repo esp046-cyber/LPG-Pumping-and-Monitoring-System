@@ -1,7 +1,7 @@
 /* LPG SCADA Guide service worker — versioned precache, cache-first assets, network-first navigations. */
 'use strict';
 
-const VERSION = 'v1.1.0';
+const VERSION = 'v1.2.0';
 const CACHE_PREFIX = 'lpg-scada-guide-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 const NAV_TIMEOUT_MS = 5000;

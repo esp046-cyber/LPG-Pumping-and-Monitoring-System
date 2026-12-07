@@ -30,7 +30,7 @@ cd LPG-Pumping-and-Monitoring-System
 # 2. create the repo, commit, push
 git init -b main
 git add -A            # includes .nojekyll and .well-known/
-git commit -m "LPG SCADA Guide PWA v1.1.0"
+git commit -m "LPG SCADA Guide PWA v1.2.0"
 git remote add origin https://github.com/esp046-cyber/LPG-Pumping-and-Monitoring-System.git
 git push -u origin main
 ```
@@ -46,7 +46,7 @@ Notes:
 ## Releasing an update
 
 1. Change files.
-2. Bump `VERSION` in `sw.js` (for example `v1.1.1`). This creates a new cache.
+2. Bump `VERSION` in `sw.js` (for example `v1.2.1`). This creates a new cache.
 3. Push. Installed apps show **New version available — Reload**.
 
 ## Install on devices
@@ -83,3 +83,25 @@ Checklist ticks and notes live only in this browser. Use **Export JSON** regular
 - **Native-feel APIs**: View Transitions (skipped under `prefers-reduced-motion`), Screen Wake Lock ("Keep Screen Awake" toggle), manifest `display_override: ["window-controls-overlay","standalone"]`.
 - **Print**: "Commissioning Sign-Off Summary" via palette → *Print report*; A4 layout with signature blocks.
 - The service worker `VERSION` is `v1.1.0`; existing installs show the update toast.
+
+## What's new in v1.2.0
+
+**Layout and CSS**
+- Desktop (≥1024 px) master-detail: a persistent Inspector Rail on the tag matrix and both diagrams updates live on row or node click. Below 1024 px the existing swipe-down bottom sheet is used.
+- Density switcher (Compact / Standard / Field) in the sidebar and command palette, saved separately from the theme.
+- Scroll-driven reading progress rail (`animation-timeline: scroll()` with a JS fallback) and a sticky phase / section pill.
+- Layered `surface-0…3` tokens and 1 px hairlines using `color-mix(in oklch, …)` with solid fallbacks; fluid `clamp()` type, `tabular-nums` on numbers, `text-wrap: balance / pretty`.
+
+**SCADA tools**
+- Cause & Effect matrix (`#/ce`): sticky first column and header, crosshair highlight on hover / focus / tap, arrow-key navigation.
+- Native `popover` glossary for ISA-101, ISA-18.2, NPSH, SIL-2, HART and Modbus FC03/04 (overview row plus first mention in each section).
+- Scroll-snap filter chips with edge-fade masks on mobile; one-tap Copy chips for tag IDs, Modbus addresses and 4–20 mA formulas; pinned "Active shift" tray (overview and sidebar).
+
+**Field workflow**
+- Project tag importer (CSV or JSON), CSV template download and Reset to Baseline; stored in local storage only.
+- FAT/SAT punchlist (`#/punch`): ID, category A/B/C, tag, issue, owner, status, timestamp; in the JSON backup and printed in the sign-off report.
+- 5-second Undo toasts for checklist reset, punch delete and tag / backup overwrite; Clear Filters on empty results.
+- App Info sheet: app and service worker version, cached asset count, storage use, Wake Lock support, Check for updates.
+- Shortcuts: `?` cheat sheet, `J`/`K` or arrows on checklists and tag rows, `Space` to tick, `T` to cycle theme.
+
+**Customising the tag list.** Use *Load project tags* on the I/O tag matrix. Required columns: Tag, Type (AI/AO/DI/DO). Optional: Description, Subsystem, Range, Alarm (setpoints), Priority, Modbus.

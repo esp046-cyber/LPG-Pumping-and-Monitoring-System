@@ -87,14 +87,14 @@
       "sizes": "1280x720",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Bento overview with live phase completion ring on desktop"
+      "label": "I/O tag matrix with live inspector rail on desktop"
     },
     {
       "src": "./screenshots/screenshot-narrow.png",
       "sizes": "540x720",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Overview hero and phase ring with bottom navigation on mobile"
+      "label": "Cause and effect matrix with crosshair highlight on mobile"
     }
   ],
   "shortcuts": [
